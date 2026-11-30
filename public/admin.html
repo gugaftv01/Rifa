@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Painel ADM</title>
   <meta name="theme-color" content="#1e2a5a">
-  <link rel="stylesheet" href="/css/style.css?v=27">
-  <link rel="stylesheet" href="/css/admin.css?v=27">
+  <link rel="stylesheet" href="/css/style.css?v=31">
+  <link rel="stylesheet" href="/css/admin.css?v=31">
 </head>
 <body class="adm">
   <!-- Login -->
@@ -90,7 +90,7 @@
           <p class="lote-titulo"><strong id="lote-qtd">Toque nos números livres para selecionar</strong> <span id="lote-nums"></span></p>
           <div class="lote-campos">
             <label>Nome do comprador <input id="lote-nome" maxlength="80" autocomplete="off"></label>
-            <label>WhatsApp <input id="lote-tel" inputmode="tel" maxlength="20" autocomplete="off"></label>
+            <label>WhatsApp <input id="lote-tel" inputmode="tel" autocomplete="off"></label>
           </div>
           <p class="erro" id="lote-erro" role="alert"></p>
           <div class="dlg-acoes">
@@ -99,7 +99,15 @@
             <button type="button" class="btn btn-verde" data-lote="vendido">Salvar como pago</button>
           </div>
         </form>
-        <div class="grade" id="num-grade"></div>
+        <div class="numeros-layout">
+          <div class="grade" id="num-grade"></div>
+          <aside class="nomes-lado" aria-label="Nomes desta rifa">
+            <h3>Reservados <span id="nl-qtd-res"></span></h3>
+            <ul id="nl-reservados"></ul>
+            <h3>Pagos <span id="nl-qtd-pag"></span></h3>
+            <ul id="nl-pagos"></ul>
+          </aside>
+        </div>
       </section>
 
       <!-- Reservas -->
@@ -189,16 +197,17 @@
   </div>
 
   <!-- Ação em um número -->
-  <dialog id="dlg-num" class="dialogo">
+  <dialog id="dlg-num" class="dialogo" tabindex="-1">
     <form id="form-num" method="dialog">
       <h2 id="dn-titulo"></h2>
       <p id="dn-info" class="dlg-resumo"></p>
       <div id="dn-campos">
         <label>Nome <input id="dn-nome" maxlength="80"></label>
-        <label>WhatsApp <input id="dn-tel" inputmode="tel" maxlength="20"></label>
+        <label>WhatsApp <input id="dn-tel" inputmode="tel"></label>
       </div>
       <p class="erro" id="dn-erro" role="alert"></p>
       <div class="dlg-acoes" id="dn-acoes"></div>
+      <p class="dica atalhos" id="dn-atalhos"></p>
     </form>
   </dialog>
 
@@ -234,6 +243,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="/js/admin.js?v=27"></script>
+  <script type="module" src="/js/admin.js?v=31"></script>
 </body>
 </html>

@@ -35,9 +35,9 @@ export function mascaraTelefone(valor) {
   if (d.length <= 2) return `(${d}`;
   const ddd = d.slice(0, 2);
   const r = d.slice(2);
-  if (r[0] === '9') {
+  if (r[0] === '9' || r.length > 8) { // celular (ou 11 dígitos): nunca esconde nenhum número
     const resto = r.slice(1);
-    let s = `(${ddd}) 9`;
+    let s = `(${ddd}) ${r[0]}`;
     if (resto.length) s += ` ${resto.slice(0, 4)}`;
     if (resto.length > 4) s += `-${resto.slice(4, 8)}`;
     return s;
@@ -51,7 +51,7 @@ export function mascaraTelefone(valor) {
 export function campoTelefone(input) {
   const ultimo = () => input.dataset.ultimo || '';
   input.setAttribute('placeholder', '(61) 9 9889-8416');
-  input.setAttribute('maxlength', '16');
+  input.removeAttribute('maxlength'); // o limite é feito pela própria formatação (11 dígitos)
   input.addEventListener('focus', () => {
     if (!input.value) {
       input.value = '(61) 9 ';
@@ -62,10 +62,22 @@ export function campoTelefone(input) {
   });
   input.addEventListener('input', (e) => {
     let d = soDigitos(input.value);
-    // Número colado ou preenchido pelo celular (ex.: +55 61 98888-7777): fica com os 11 últimos dígitos.
+    // Número inteiro inserido de uma vez (preenchimento automático do celular): usa só ele.
+    const inserido = soDigitos(e.data || '');
+    if (inserido.length >= 10) d = inserido;
+    // Passou de 11 dígitos (ex.: +55 61 98888-7777): fica com os 11 últimos.
     if (d.length > 11) d = d.slice(-11);
     // Apagar um espaço, parêntese ou traço apaga o último número.
     if (e.inputType?.startsWith('delete') && d === ultimo()) d = d.slice(0, -1);
+    input.value = mascaraTelefone(d);
+    input.dataset.ultimo = d;
+  });
+  // Colar um número: substitui o que estava no campo.
+  input.addEventListener('paste', (e) => {
+    const colado = soDigitos(e.clipboardData?.getData('text') || '');
+    if (colado.length < 10) return;
+    e.preventDefault();
+    const d = colado.slice(-11);
     input.value = mascaraTelefone(d);
     input.dataset.ultimo = d;
   });

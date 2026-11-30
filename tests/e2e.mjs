@@ -189,10 +189,14 @@ try {
 
   await adm.click('[data-secao="numeros"]');
   await adm.waitForSelector('#num-grade .num.reservado[data-n="5"]');
+  await adm.waitForFunction(() => document.querySelector('#nl-reservados').textContent.includes('Maria Silva'));
   await adm.click('#num-grade .num[data-n="5"]');
-  await adm.click('[data-acao="vender"]');
+  await adm.waitForSelector('#dlg-num[open]');
+  await adm.screenshot({ path: `${SHOTS}/adm-janela-numero.png` });
+  await adm.keyboard.press('3');
   await adm.waitForSelector('#num-grade .num.ocupado[data-n="5"]');
-  ok('ADM confirmou pagamento do número 5 (vendido)');
+  await adm.waitForFunction(() => document.querySelector('#nl-pagos').textContent.includes('Maria Silva'));
+  ok('lista de nomes no canto mostra quem reservou; atalho 3 confirmou o pagamento do número 5');
 
   // ADM vende um número livre direto
   await adm.click('#num-grade .num[data-n="50"]');

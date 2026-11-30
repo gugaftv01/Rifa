@@ -290,6 +290,30 @@ document.querySelector('[data-painel="numeros"] .segmentado').addEventListener('
   desenharNumeros();
 });
 
+// Atalhos de teclado na janela do número (fora dos campos de texto): 1, 2 e 3.
+$('dlg-num').addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const b = $('dn-acoes').querySelector(`[data-tecla="${e.key}"]`);
+  if (b && !b.disabled) { e.preventDefault(); b.click(); }
+});
+
+// Lista de nomes no canto direito da aba Números (só da rifa escolhida).
+function desenharNomesLado(r) {
+  const grupos = pedidos().filter((g) => g.rifaId === r.id);
+  const linha = (g, itens) => `<li><button type="button" data-abrir="${escapar(g.rifaId)}" data-n="${itens[0].numero}">
+      <strong>${escapar(g.nome)}</strong><span>${itens.map((x) => x.numero).join(', ')}</span></button></li>`;
+  const res = grupos.filter((g) => g.pendentes.length).map((g) => linha(g, g.pendentes));
+  const pag = grupos.map((g) => [g, g.itens.filter((x) => x.status === 'vendido')]).filter(([, it]) => it.length).map(([g, it]) => linha(g, it));
+  $('nl-reservados').innerHTML = res.join('') || '<li class="vazio-lado">Ninguém reservado</li>';
+  $('nl-pagos').innerHTML = pag.join('') || '<li class="vazio-lado">Ninguém pagou ainda</li>';
+  $('nl-qtd-res').textContent = res.length ? `(${res.length})` : '';
+  $('nl-qtd-pag').textContent = pag.length ? `(${pag.length})` : '';
+}
+document.querySelector('.nomes-lado').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-abrir]');
+  if (b) abrirNumero(b.dataset.abrir, Number(b.dataset.n));
+});
+
 function desenharNumeros() {
   const r = rifaPorId(estado.numRifa);
   if (!r) { $('num-grade').innerHTML = '<p class="vazio">Crie uma rifa primeiro.</p>'; return; }
@@ -305,6 +329,7 @@ function desenharNumeros() {
     partes.push(`<button type="button" class="num ${classe}" data-n="${n}" title="${escapar(titulo)}">${n}</button>`);
   }
   $('num-grade').innerHTML = partes.join('') || '<p class="vazio">Nenhum número neste filtro.</p>';
+  desenharNomesLado(r);
 }
 
 $('num-grade').addEventListener('click', (e) => {
@@ -390,20 +415,25 @@ function abrirNumero(rifaId, n) {
   const acoes = [];
   if (!res) {
     $('dn-info').textContent = 'Número disponível. Preencha os dados do comprador para registrar.';
-    acoes.push('<button type="button" class="btn btn-sec" data-acao="fechar">Cancelar</button>');
-    acoes.push('<button type="button" class="btn btn-laranja" data-acao="reservar">Reservar</button>');
-    acoes.push('<button type="button" class="btn btn-verde" data-acao="vender">Marcar como vendido</button>');
+    acoes.push('<button type="button" class="btn btn-sec" data-acao="fechar" data-tecla="1"><kbd>1</kbd>Cancelar</button>');
+    acoes.push('<button type="button" class="btn btn-laranja" data-acao="reservar" data-tecla="2"><kbd>2</kbd>Reservar</button>');
+    acoes.push('<button type="button" class="btn btn-verde" data-acao="vender" data-tecla="3"><kbd>3</kbd>Marcar como pago</button>');
   } else {
     const st = res.status === 'vendido' ? 'Vendido (pago)' : 'Reservado (aguardando pagamento)';
     const data = res.criadoEm?.toDate ? res.criadoEm.toDate().toLocaleString('pt-BR') : '';
     $('dn-info').innerHTML = `<strong>${st}</strong><br>${escapar(res.nome)} · ${escapar(formatarTelefone(res.telefone))}${data ? `<br><small>${data}</small>` : ''}`;
-    acoes.push('<button type="button" class="btn btn-perigo" data-acao="liberar">Liberar número</button>');
-    acoes.push('<button type="button" class="btn btn-sec" data-acao="salvar">Salvar dados</button>');
-    if (res.status === 'vendido') acoes.push('<button type="button" class="btn btn-laranja" data-acao="desfazer">Voltar p/ reservado</button>');
-    else acoes.push('<button type="button" class="btn btn-verde" data-acao="vender">Confirmar pagamento</button>');
+    acoes.push('<button type="button" class="btn btn-perigo" data-acao="liberar" data-tecla="1"><kbd>1</kbd>Liberar número</button>');
+    acoes.push('<button type="button" class="btn btn-sec" data-acao="salvar" data-tecla="2"><kbd>2</kbd>Salvar dados</button>');
+    if (res.status === 'vendido') acoes.push('<button type="button" class="btn btn-laranja" data-acao="desfazer" data-tecla="3"><kbd>3</kbd>Voltar p/ reservado</button>');
+    else acoes.push('<button type="button" class="btn btn-verde" data-acao="vender" data-tecla="3"><kbd>3</kbd>Confirmar pagamento</button>');
   }
   $('dn-acoes').innerHTML = acoes.join('');
   $('dlg-num').showModal();
+  // Número ocupado: foco na janela para os atalhos 1, 2 e 3 funcionarem; livre: foco no nome.
+  if (res) $('dlg-num').focus(); else $('dn-nome').focus();
+  $('dn-atalhos').textContent = res
+    ? 'Atalhos: 1 libera · 2 salva os dados · 3 ' + (res.status === 'vendido' ? 'volta para reservado' : 'confirma o pagamento')
+    : '';
 }
 
 $('dn-acoes').addEventListener('click', async (e) => {

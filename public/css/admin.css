@@ -171,3 +171,31 @@ section[data-painel="seguranca"] h3 { margin: 1.4rem 0 .6rem; }
 .pedido.parcial { background: #e8efff; }
 .chip { background: var(--laranja); color: #fff; }
 .chip.pago { background: var(--verde); color: #fff; }
+
+/* ---------- Aba Números: nomes no canto direito ---------- */
+.numeros-layout { display: grid; gap: 16px; }
+@media (min-width: 900px) { .numeros-layout { grid-template-columns: 1fr 260px; align-items: start; } }
+.nomes-lado {
+  position: sticky; top: 120px; max-height: calc(100vh - 140px); overflow: auto;
+  padding: 12px 14px; border-radius: 16px; background: #fff; box-shadow: var(--sombra);
+}
+.nomes-lado h3 { margin: .2rem 0 .5rem; font-size: .95rem; }
+.nomes-lado h3:nth-of-type(2) { margin-top: 1rem; }
+.nomes-lado ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.nomes-lado button {
+  display: grid; width: 100%; padding: 7px 10px; border: 0; border-radius: 10px; text-align: left;
+  font: inherit; cursor: pointer; background: #fff4e0; border-left: 4px solid var(--laranja);
+}
+#nl-pagos button { background: #e3f6ea; border-left-color: var(--verde); }
+.nomes-lado button strong { font-size: .9rem; }
+.nomes-lado button span { font-size: .8rem; color: var(--texto-suave); word-break: break-word; }
+.vazio-lado { font-size: .85rem; color: var(--texto-suave); }
+
+/* Atalhos 1, 2, 3 nos botões da janela do número */
+#dn-acoes kbd {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-right: 6px; padding: 0 5px;
+  border-radius: 6px; background: rgba(255, 255, 255, .3); font: 800 .8rem / 1 inherit;
+}
+#dn-acoes .btn-sec kbd { background: rgba(30, 42, 90, .12); }
+.atalhos { margin: .6rem 0 0; text-align: right; font-size: .8rem; }
+#dlg-num:focus { outline: none; }
