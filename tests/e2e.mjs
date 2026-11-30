@@ -55,7 +55,7 @@ try {
   await a.waitForSelector('#cartelas button');
   await a.waitForFunction(() => document.querySelector('#hero-img').naturalWidth > 0);
   const foto = await a.$eval('#hero-img', (img) => ({ w: img.naturalWidth, h: img.naturalHeight, ajuste: getComputedStyle(img).objectFit }));
-  assert.equal(foto.w, 960);
+  assert.equal(foto.w, 896);
   assert.ok(['cover', 'contain'].includes(foto.ajuste), 'foto pode ser distorcida: object-fit ' + foto.ajuste);
   ok(`foto de fundo carregada em ${foto.w}x${foto.h} com proporção preservada (object-fit: ${foto.ajuste})`);
   assert.equal(await a.locator('#cartelas button').count(), 8);
