@@ -371,7 +371,12 @@ $('form-cobradores').addEventListener('submit', async (e) => {
   const f = e.target;
   const pessoas = [0, 1].map((i) => ({ artigo: f.elements[`artigo${i}`].value, nome: f.elements[`nome${i}`].value.trim(), telefone: soDigitos(f.elements[`tel${i}`].value) }))
     .filter((p) => p.nome && p.telefone.length >= 10);
-  try { await setDoc(doc(db, 'privado', 'cobranca'), { pessoas }); toast('Salvo!'); }
+  try {
+    await setDoc(doc(db, 'privado', 'cobranca'), { pessoas });
+    // As mesmas pessoas aparecem no site, depois da reserva, como "Enviar para o Guga / a Marcela".
+    await setDoc(doc(db, 'config', 'site'), { contatos: pessoas }, { merge: true });
+    toast('Salvo!');
+  }
   catch (err) { toast('Erro ao salvar: ' + err.message, 'erro'); }
 });
 

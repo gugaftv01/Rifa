@@ -223,6 +223,24 @@ try {
   await adm.keyboard.press('Escape');
   ok('aba Números mostra quantos reservados, pagos e disponíveis; número reservado tem "Cobrar como Guga/Marcela"');
 
+  // No site, depois de reservar, aparecem os botões "Enviar para o Guga / a Marcela"
+  await a.click('#cartelas [data-rifa="rifa-1"]');
+  await a.waitForSelector('#grade .num.livre[data-n="33"]');
+  await a.click('#grade .num[data-n="33"]');
+  await a.click('#btn-reservar');
+  await a.fill('#in-nome', 'Ana Paula');
+  await a.fill('#in-tel', '61977776666');
+  await a.click('#btn-confirmar');
+  await a.waitForSelector('#dlg-ok[open]');
+  const envios = await a.$$eval('#ok-whats a', (as) => as.map((x) => [x.textContent, x.href]));
+  assert.deepEqual(envios.map((x) => x[0]), ['Enviar para o Guga', 'Enviar para a Marcela']);
+  assert.match(envios[0][1], /^https:\/\/wa\.me\/5561911110000\?/);
+  assert.match(envios[1][1], /^https:\/\/wa\.me\/5561922220000\?/);
+  await a.screenshot({ path: `${SHOTS}/site-enviar-dois.png` });
+  assert.doesNotMatch(await a.evaluate(() => document.querySelector('#toast')?.textContent || ''), /outra pessoa/);
+  await a.click('#btn-fechar-ok');
+  ok('depois de reservar no site aparecem "Enviar para o Guga" e "Enviar para a Marcela"');
+
   // ADM vende um número livre direto: digita o nome e o WhatsApp e aperta 3 no teclado
   await adm.click('#num-grade .num[data-n="50"]');
   await adm.fill('#dn-nome', 'Venda Balcão');

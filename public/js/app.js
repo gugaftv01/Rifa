@@ -17,6 +17,7 @@ const estado = {
   ocupados: new Set(),       // números indisponíveis da cartela atual
   selecionados: new Set(),   // números escolhidos pelo visitante
   numerosCarregados: false,
+  reservando: new Set(),
   pararNumeros: null,
 };
 
@@ -128,7 +129,7 @@ function selecionarRifa(id, mexerUrl, semPerguntar = false) {
     estado.ocupados = new Set(snap.docs.map((d) => Number(d.id)));
     estado.numerosCarregados = true;
     // Se alguém reservou um número que eu tinha escolhido, ele sai da minha seleção.
-    const perdidos = [...estado.selecionados].filter((n) => estado.ocupados.has(n));
+    const perdidos = [...estado.selecionados].filter((n) => estado.ocupados.has(n) && !estado.reservando.has(n));
     perdidos.forEach((n) => estado.selecionados.delete(n));
     if (perdidos.length) toast(`O número ${listaNumeros(perdidos)} acabou de ser reservado por outra pessoa.`, 'aviso');
     desenharRifa();
@@ -306,6 +307,7 @@ $('form-reserva').addEventListener('submit', async (e) => {
   // Cada número é gravado em um batch próprio (número público + dados privados).
   // As regras do banco recusam o número se ele já existir: assim ninguém reserva
   // um número que outra pessoa acabou de pegar.
+  estado.reservando = new Set(nums); // os meus números: não avisar que "outra pessoa" pegou
   const resultados = await Promise.all(nums.map(async (n) => {
     const reservaId = `${r.id}_${n}`;
     const batch = writeBatch(db);
@@ -315,6 +317,7 @@ $('form-reserva').addEventListener('submit', async (e) => {
     catch (err) { console.warn('falha ao reservar', n, err.code); return { n, ok: false }; }
   }));
 
+  estado.reservando = new Set();
   btn.disabled = false;
   btn.textContent = 'Confirmar reserva';
   const ok = resultados.filter((x) => x.ok).map((x) => x.n);
@@ -352,7 +355,7 @@ function mostrarResultado(r, ok, falhou, nome, telefone) {
     $('ok-texto').textContent = `Os números ${listaNumeros(falhou)} já foram reservados por outra pessoa. Escolha outros números.`;
     $('ok-pix').hidden = true;
     $('ok-instrucoes').textContent = '';
-    $('ok-whats').hidden = true;
+    $('ok-whats').innerHTML = '';
   } else {
     const total = brl(ok.length * (Number(r.preco) || 0));
     $('ok-titulo').textContent = 'Reserva feita! 🎉';
@@ -362,9 +365,14 @@ function mostrarResultado(r, ok, falhou, nome, telefone) {
     $('ok-pix-rotulo').textContent = c.pixCopiaECola ? 'Pix copia e cola (cole no app do banco)' : 'Chave Pix';
     $('ok-pix-chave').textContent = c.pixCopiaECola || c.pix || '';
     $('ok-instrucoes').textContent = c.instrucoes || '';
-    const link = linkWhatsApp(c.whatsapp, mensagemWhatsApp({ c, r, pos, ok, nome, telefone, total }));
-    $('ok-whats').hidden = !link;
-    if (link) $('ok-whats').href = link;
+    // Um botão para cada pessoa (Guga e Marcela); sem a lista, usa o WhatsApp único da página.
+    const texto = mensagemWhatsApp({ c, r, pos, ok, nome, telefone, total });
+    const contatos = (c.contatos || []).filter((x) => x.nome && x.telefone);
+    const botoes = contatos.length
+      ? contatos.map((x) => [`Enviar para ${x.artigo ? `${x.artigo} ` : ''}${x.nome}`, linkWhatsApp(x.telefone, texto)])
+      : [['Enviar no WhatsApp', linkWhatsApp(c.whatsapp, texto)]];
+    $('ok-whats').innerHTML = botoes.filter(([, l]) => l)
+      .map(([rotulo, l]) => `<a class="btn btn-whats" href="${l}" target="_blank" rel="noopener">${escapar(rotulo)}</a>`).join('');
   }
   $('dlg-ok').showModal();
 }

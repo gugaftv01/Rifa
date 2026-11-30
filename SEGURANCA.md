@@ -17,7 +17,7 @@ Regras no arquivo `firestore.rules`, testadas automaticamente (`cd tests && npm 
 - `reservas` (nome e WhatsApp de quem comprou): **só o ADM lê**.
 - `acessos`: registro de cada entrada do ADM; só ele grava e lê.
 - `tentativas`: a tela de login só acrescenta registros (com a hora do servidor); só o ADM lê e apaga.
-- `privado`: telefones de quem cobra (Guga e Marcela); só o ADM lê e grava.
+- `privado`: lista de quem cobra (Guga e Marcela) usada no painel; só o ADM lê e grava. Os mesmos nomes e telefones também ficam em `config/site.contatos`, que é público, para os botões "Enviar para…" do site.
 - `admins`: ninguém consegue se cadastrar como ADM pelo site; só pelo console do Firebase.
 - Qualquer outro caminho: fechado.
 

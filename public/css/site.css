@@ -302,3 +302,6 @@ body.cartela-breve .dica, body.cartela-breve .legenda-site { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .aviso-rede { animation: none; background: #e3121f; } }
 .cartao .selo:empty { display: none; }
+
+.ok-whats { display: contents; }
+#dlg-ok .dlg-acoes { justify-content: center; }
