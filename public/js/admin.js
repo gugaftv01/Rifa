@@ -69,9 +69,13 @@ onAuthStateChanged(auth, async (user) => {
   if (!user) { mostrar('login'); return; }
   if (!entrouAgora && lerUltimoUso() && Date.now() - lerUltimoUso() > LIMITE_INATIVO) { await sairPorInatividade(); return; }
   mostrar('carregando');
+  // Começa a buscar os dados junto com a conferência de ADM (em vez de esperar uma pela outra).
+  estado.adminConfirmado = false;
+  iniciarOuvintes();
   let ehAdmin = false;
   try { ehAdmin = (await getDoc(doc(db, 'admins', user.uid))).exists(); } catch { ehAdmin = false; }
   if (!ehAdmin) {
+    pararOuvintes();
     await signOut(auth);
     mostrar('login');
     $('login-erro').textContent = 'Esta conta não tem permissão de administrador.';
@@ -82,9 +86,10 @@ onAuthStateChanged(auth, async (user) => {
     entrouAgora = false;
     addDoc(collection(db, 'acessos'), { uid: user.uid, aparelho: aparelho(), quando: serverTimestamp() }).catch(() => {});
   }
+  estado.adminConfirmado = true;
   $('conta-email').textContent = user.email;
   mostrar('painel');
-  iniciarOuvintes();
+  redesenhar();
 });
 
 $('form-login').addEventListener('submit', async (e) => {
@@ -151,7 +156,11 @@ $('form-senha').addEventListener('submit', async (e) => {
 
 /* ================= Dados em tempo real ================= */
 function iniciarOuvintes() {
-  const erro = (e) => { console.error(e); toast('Erro ao carregar dados: ' + (e.code || e.message), 'erro'); };
+  const erro = (e) => {
+    console.error(e);
+    if (!estado.adminConfirmado && e.code === 'permission-denied') return; // ainda conferindo se é ADM
+    toast('Erro ao carregar dados: ' + (e.code || e.message), 'erro');
+  };
   estado.parar.push(onSnapshot(collection(db, 'rifas'), (s) => {
     estado.rifas = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
     if (!estado.rifas.some((r) => r.id === estado.numRifa)) {
@@ -418,17 +427,46 @@ document.addEventListener('click', (e) => {
     </a>`).join('');
   $('dlg-aviso').showModal();
 });
-$('av-opcoes').addEventListener('click', (e) => {
-  const a = e.target.closest('[data-nivel]');
-  if (!a || !cobrancaAtual) return;
-  const { dados, cobrador } = cobrancaAtual;
-  const nivel = Math.max(Number(a.dataset.nivel), dados.avisos || 0);
+function registrarAviso(dados, cobrador, escolhido) {
+  const nivel = Math.max(escolhido, dados.avisos || 0);
   const batch = writeBatch(db);
   dados.ids.forEach((id) => batch.update(doc(db, 'reservas', id), {
     avisos: nivel, ultimoAviso: serverTimestamp(), avisadoPor: cobrador.nome,
   }));
-  batch.commit().then(() => toast(`${NOMES_AVISO[a.dataset.nivel]} anotado ✔`)).catch((err) => toast('Não consegui anotar o aviso: ' + err.message, 'erro'));
+  batch.commit().then(() => toast(`${NOMES_AVISO[escolhido]} anotado ✔`)).catch((err) => toast('Não consegui anotar o aviso: ' + err.message, 'erro'));
+}
+$('av-opcoes').addEventListener('click', (e) => {
+  const a = e.target.closest('[data-nivel]');
+  if (!a || !cobrancaAtual) return;
+  registrarAviso(cobrancaAtual.dados, cobrancaAtual.cobrador, Number(a.dataset.nivel));
   $('dlg-aviso').close();
+});
+
+// Dentro da janela do número: escolhe o aviso (1ª, 2ª, 3ª e última vez) e envia como Guga ou Marcela.
+const dnCobranca = { dados: null, nivel: 1 };
+function desenharCobrancaNumero() {
+  const { dados, nivel } = dnCobranca;
+  const ja = dados.avisos || 0;
+  const pessoas = estado.cobradores.filter((c) => c.nome && c.telefone);
+  $('dn-cobrar').innerHTML = `
+    <span>Cobrar pelo WhatsApp — qual aviso?</span>
+    <div class="dn-avisos" role="group" aria-label="Qual aviso">
+      ${[1, 2, 3].map((n) => `<button type="button" data-escolha="${n}" class="${n === nivel ? 'ativo' : ''}" aria-pressed="${n === nivel}">
+        ${n <= ja ? '✓ ' : ''}${NOMES_AVISO[n]}${n === Math.min(3, ja + 1) ? ' <em>sugerido</em>' : ''}</button>`).join('')}
+    </div>
+    <small class="dn-aviso-resumo">${RESUMO_AVISO[nivel]}</small>
+    <div class="dn-enviar">
+      ${pessoas.map((c, i) => `<a class="btn btn-whats btn-peq" href="${linkCobranca(dados, c, nivel)}" target="_blank" rel="noopener" data-envio="${i}">Enviar como ${escapar(c.nome)}</a>`).join('')}
+    </div>`;
+}
+$('dn-cobrar').addEventListener('click', (e) => {
+  const esc = e.target.closest('[data-escolha]');
+  if (esc) { dnCobranca.nivel = Number(esc.dataset.escolha); desenharCobrancaNumero(); return; }
+  const env = e.target.closest('[data-envio]');
+  if (env) {
+    const c = estado.cobradores.filter((x) => x.nome && x.telefone)[Number(env.dataset.envio)];
+    registrarAviso(dnCobranca.dados, c, dnCobranca.nivel);
+  }
 });
 $('av-fechar').addEventListener('click', () => $('dlg-aviso').close());
 const avisosDe = (itens) => Math.max(0, ...itens.map((x) => Number(x.avisos) || 0));
@@ -585,17 +623,15 @@ function abrirNumero(rifaId, n) {
   $('dn-acoes').innerHTML = acoes.join('');
   $('dn-acoes').classList.remove('pronto');
   // Número reservado: botões para cobrar a pessoa (todos os números reservados dela nesta rifa).
-  const cobrarHtml = res && res.status !== 'vendido'
-    ? (() => {
-      const itens = estado.reservas.filter((x) => x.rifaId === rifaId && x.status !== 'vendido' && x.telefone === res.telefone)
-        .sort((a, b) => a.numero - b.numero);
-      return botoesCobranca({
-        nome: res.nome, telefone: res.telefone, rifaId,
-        numeros: itens.map((x) => x.numero), ids: itens.map((x) => x.id), avisos: avisosDe(itens),
-      });
-    })() : '';
-  $('dn-cobrar').innerHTML = cobrarHtml ? `<span>Cobrar pelo WhatsApp:</span>${cobrarHtml}` : '';
-  $('dn-cobrar').hidden = !cobrarHtml;
+  const podeCobrar = res && res.status !== 'vendido' && res.telefone && estado.cobradores.some((c) => c.nome && c.telefone);
+  $('dn-cobrar').hidden = !podeCobrar;
+  if (podeCobrar) {
+    const itens = estado.reservas.filter((x) => x.rifaId === rifaId && x.status !== 'vendido' && x.telefone === res.telefone)
+      .sort((a, b) => a.numero - b.numero);
+    dnCobranca.dados = { nome: res.nome, telefone: res.telefone, rifaId, numeros: itens.map((x) => x.numero), ids: itens.map((x) => x.id), avisos: avisosDe(itens) };
+    dnCobranca.nivel = Math.min(3, (dnCobranca.dados.avisos || 0) + 1);
+    desenharCobrancaNumero();
+  } else $('dn-cobrar').innerHTML = '';
   $('dlg-num').showModal();
   // Número ocupado: foco na janela para os atalhos 1, 2 e 3 funcionarem; livre: foco no nome.
   if (res) $('dlg-num').focus(); else $('dn-nome').focus();

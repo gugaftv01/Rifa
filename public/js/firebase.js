@@ -2,7 +2,9 @@
 // Estas chaves são públicas por natureza (identificam o projeto); a segurança
 // real fica nas regras do Firestore (firestore.rules) e no login do ADM.
 import { initializeApp } from '/vendor/firebase/13.4.0/firebase-app.js';
-import { getFirestore } from '/vendor/firebase/13.4.0/firebase-firestore.js';
+import {
+  getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+} from '/vendor/firebase/13.4.0/firebase-firestore.js';
 
 export const firebaseConfig = {
   apiKey: 'AIzaSyC93zKwVzfJCo7Rq7KRtaJGpAUoy91lOOI',
@@ -14,7 +16,15 @@ export const firebaseConfig = {
 };
 
 export const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app);
+// No painel ADM os dados ficam guardados no aparelho: ao reabrir, aparecem na hora e
+// depois se atualizam. No site público fica só na memória (sempre o dado mais novo).
+const ehPainel = location.pathname.startsWith('/admin');
+let banco;
+if (ehPainel) {
+  try { banco = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+  catch { banco = getFirestore(app); }
+} else banco = getFirestore(app);
+export const db = banco;
 
 // Conecta ao emulador local quando a página é aberta com ?emulador
 if (new URLSearchParams(location.search).has('emulador')) {

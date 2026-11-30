@@ -211,41 +211,39 @@ try {
   await adm.click('#form-cobradores button[type=submit]');
   await adm.click('[data-secao="numeros"]');
   await adm.click('#num-grade .num[data-n="10"]');
-  await adm.waitForFunction(() => document.querySelectorAll('#dn-cobrar [data-cobrar]').length === 2);
-  const botoes = await adm.$$eval('#dn-cobrar [data-cobrar]', (bs) => bs.map((x) => x.textContent));
-  assert.deepEqual(botoes, ['Cobrar como Guga', 'Cobrar como Marcela']);
-  await adm.evaluate(() => document.addEventListener('click', (e) => { if (e.target.closest('a[data-nivel]')) e.preventDefault(); }, true));
-  // Escolher o aviso: a janelinha sugere o próximo (1ª, 2ª, 3ª e última vez)
+  await adm.waitForFunction(() => document.querySelectorAll('#dn-cobrar [data-envio]').length === 2);
+  const botoes = await adm.$$eval('#dn-cobrar [data-envio]', (bs) => bs.map((x) => x.textContent));
+  assert.deepEqual(botoes, ['Enviar como Guga', 'Enviar como Marcela']);
+  await adm.evaluate(() => document.addEventListener('click', (e) => { if (e.target.closest('a[data-envio], a[data-nivel]')) e.preventDefault(); }, true));
   const fecharJanelas = () => adm.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
-  const escolher = async (quem, nivel, sugerido) => {
+  // Dentro da janela do número: escolher 1ª / 2ª / 3ª vez e enviar como Guga ou Marcela
+  const avisar = async (quem, nivel, sugerido) => {
     await fecharJanelas();
     await adm.click('#num-grade .num[data-n="10"]');
-    await adm.click(`#dn-cobrar [data-cobrar$="|${quem}"]`);
-    await adm.waitForSelector('#dlg-aviso[open]');
-    assert.equal(await adm.getAttribute('#av-opcoes .sugerido', 'data-nivel'), String(sugerido));
-    const href = decodeURIComponent(await adm.getAttribute(`#av-opcoes [data-nivel="${nivel}"]`, 'href'));
-    await adm.click(`#av-opcoes [data-nivel="${nivel}"]`);
+    assert.equal(await adm.getAttribute('#dn-cobrar [data-escolha].ativo', 'data-escolha'), String(sugerido));
+    await adm.click(`#dn-cobrar [data-escolha="${nivel}"]`);
+    const envio = adm.locator('#dn-cobrar [data-envio]', { hasText: quem });
+    const href = decodeURIComponent(await envio.getAttribute('href'));
+    await envio.click();
     await fecharJanelas();
     return href;
   };
-  let msg = await escolher('Guga', 1, 1);
+  let msg = await avisar('Guga', 1, 1);
   assert.match(msg, /^https:\/\/wa\.me\/5561911112222\?text=Oiii Pessoa, tudo bem\?/);
   assert.match(msg, /Aqui é o Guga, da Chá Rifa de Casa Nova da Marcela e do Guga/);
   await adm.waitForFunction(() => document.querySelector('#num-grade .num[data-n="10"] .selo-aviso')?.textContent === '1');
-  msg = await escolher('Marcela', 2, 2);
+  msg = await avisar('Marcela', 2, 2);
   assert.match(msg, /Aqui é a Marcela de novo/);
   assert.match(msg, /no meu privado 👇/);
   await adm.waitForFunction(() => document.querySelector('#num-grade .num[data-n="10"] .selo-aviso')?.textContent === '2');
   await adm.click('#num-grade .num[data-n="10"]');
-  await adm.click('#dn-cobrar [data-cobrar$="|Guga"]');
-  await adm.waitForSelector('#dlg-aviso[open]');
   await adm.screenshot({ path: `${SHOTS}/adm-escolher-aviso.png` });
-  msg = await escolher('Guga', 3, 3);
+  msg = await avisar('Guga', 3, 3);
   assert.match(msg, /ainda quer ficar com ele/);
   await adm.waitForFunction(() => document.querySelector('#num-grade .num[data-n="10"] .selo-aviso')?.textContent === '3');
   await adm.screenshot({ path: `${SHOTS}/adm-avisos.png` });
   await fecharJanelas();
-  ok('Cobrar abre a escolha 1ª / 2ª / 3ª e última vez com sugestão; o selo 1, 2, 3 aparece em cima do número');
+  ok('na janela do número escolho 1ª / 2ª / 3ª e última vez (com sugestão) e envio como Guga ou Marcela; selo 1, 2, 3 no número');
 
   // No site, depois de reservar, aparecem os botões "Enviar para o Guga / a Marcela"
   await a.click('#cartelas [data-rifa="rifa-1"]');

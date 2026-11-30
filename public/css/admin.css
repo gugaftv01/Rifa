@@ -241,3 +241,14 @@ section[data-painel="seguranca"] h3 { margin: 1.4rem 0 .6rem; }
 .av-opcao em { font-style: normal; font-size: .72rem; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: var(--whats); color: #fff; vertical-align: middle; }
 .av-opcao.sugerido { border-color: var(--whats); background: #eafaf0; box-shadow: 0 6px 16px rgba(31, 168, 85, .2); }
 .av-opcao.feito strong { color: var(--texto-suave); }
+
+/* Escolha do aviso dentro da janela do número */
+.dn-avisos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+.dn-avisos button {
+  min-height: 44px; padding: 6px 8px; border: 2px solid var(--borda); border-radius: 12px; background: #fff;
+  font: inherit; font-size: .85rem; font-weight: 700; color: var(--texto); cursor: pointer; line-height: 1.2;
+}
+.dn-avisos button.ativo { border-color: var(--whats); background: #eafaf0; box-shadow: 0 4px 12px rgba(31, 168, 85, .2); }
+.dn-avisos em { display: block; font-style: normal; font-size: .68rem; color: var(--whats); }
+.dn-aviso-resumo { width: 100%; color: var(--texto-suave); }
+.dn-enviar { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
