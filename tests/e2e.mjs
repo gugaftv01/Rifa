@@ -270,17 +270,11 @@ try {
   const agradecimentos = await adm.$$eval('#dlg-pessoa a[data-agradecer]', (as) => as.map((x) => [x.textContent, decodeURIComponent(x.href)]));
   assert.deepEqual(agradecimentos.map((x) => x[0].trim()), ['💚 Agradecer como Guga', '💚 Agradecer como Marcela']);
   assert.match(agradecimentos[0][1], /Recebemos o seu pagamento/);
-  assert.match(agradecimentos[0][1], /http:\/\/127\.0\.0\.1:5000\/\?meus=10#rifa-1/);
+  assert.match(agradecimentos[0][1], /http:\/\/127\.0\.0\.1:5000\/#rifa-1/);
   await adm.screenshot({ path: `${SHOTS}/adm-ficha-pessoa.png` });
   await adm.click('#pessoa-fechar');
   await adm.waitForFunction(() => document.querySelector('#nl-pagos').textContent.includes('Pessoa'));
-  const link = await (await novoContexto(devices['iPhone 13'])).newPage();
-  await link.goto(`${BASE}/?emulador&meus=10#rifa-1`);
-  await link.waitForSelector('#grade .num.seu[data-n="10"]');
-  assert.match(await link.textContent('#dica'), /Seu número: 10/);
-  await link.screenshot({ path: `${SHOTS}/site-meus-numeros.png` });
-  await link.close();
-  ok('tocar no nome reservado confirma o pagamento de todos; pago tem "Agradecer" com o link que destaca os números da pessoa no site');
+  ok('tocar no nome reservado confirma o pagamento de todos; pago tem "Agradecer" com o link do site');
 
   // No site, depois de reservar, aparecem os botões "Enviar para o Guga / a Marcela"
   await a.click('#cartelas [data-rifa="rifa-1"]');

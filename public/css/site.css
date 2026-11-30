@@ -306,9 +306,3 @@ body.cartela-breve .dica, body.cartela-breve .legenda-site { display: none; }
 .ok-whats { display: contents; }
 #dlg-ok .dlg-acoes { justify-content: center; }
 
-/* Números da pessoa (link de agradecimento ?meus=) */
-.num.seu { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px #f4c542) drop-shadow(0 0 4px #f4c542); }
-.num.seu::before { background: #b8860b; }
-.num.seu span { opacity: 1; }
-.dica.dica-meus { animation: none; background: #f4c542; color: #2a1a00; box-shadow: 0 0 0 3px rgba(244, 197, 66, .4), 0 8px 24px rgba(244, 197, 66, .5); }
-.num.ocupado.seu::after { display: none; }

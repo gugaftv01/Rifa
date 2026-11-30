@@ -9,14 +9,7 @@ import {
 
 const MAX_SELECAO = 30;
 window.__appAssumiu = true;
-// Link de agradecimento (?meus=5,7): destaca os números da pessoa.
-const MEUS = new Set((new URLSearchParams(location.search).get('meus') || '').split(',').map(Number).filter((n) => n > 0));
-if (MEUS.size) {
-  const l = [...MEUS].sort((a, b) => a - b);
-  const txt = l.length > 1 ? `✨ Seus números: ${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : `✨ Seu número: ${l[0]}`;
-  document.querySelector('#dica > span').textContent = txt;
-  document.getElementById('dica').classList.add('dica-meus');
-} // a partir daqui o app.js cuida da cartela (o rapido.js não redesenha mais)
+// a partir daqui o app.js cuida da cartela (o rapido.js não redesenha mais)
 const $ = (id) => document.getElementById(id);
 
 const estado = {
@@ -234,7 +227,7 @@ function desenharGrade(r) {
   for (let n = ini; n <= fim; n++) {
     const ocupado = estado.ocupados.has(n);
     const sel = estado.selecionados.has(n);
-    const classe = (ocupado ? 'num ocupado' : sel ? 'num meu' : 'num livre') + (MEUS.has(n) ? ' seu' : '');
+    const classe = (ocupado ? 'num ocupado' : sel ? 'num meu' : 'num livre');
     const situacao = ocupado ? 'vendido' : sel ? 'escolhido' : 'disponível';
     partes.push(`<button type="button" class="${classe}" data-n="${n}" ${ocupado ? 'disabled' : ''} aria-pressed="${sel}" aria-label="Número ${n}, ${situacao}"><span>${n}</span></button>`);
   }

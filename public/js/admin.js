@@ -360,7 +360,7 @@ $('pessoa-fechar').addEventListener('click', () => $('dlg-pessoa').close());
 
 /* ---------- Agradecer quem pagou (com o link do site mostrando os números da pessoa) ---------- */
 function linkSiteDaPessoa(rifaId, numeros) {
-  return `${location.origin}/?meus=${numeros.join(',')}#${rifaId}`;
+  return `${location.origin}/#${rifaId}`;
 }
 function linkAgradecer({ nome, telefone, numeros, rifaId }, cobrador) {
   const quem = `${cobrador.artigo ? `${cobrador.artigo} ` : ''}${cobrador.nome}`;
@@ -372,7 +372,7 @@ function linkAgradecer({ nome, telefone, numeros, rifaId }, cobrador) {
     'Recebemos o seu pagamento! 🎉 Muito, muito obrigado de coração! 💛',
     `${varios ? 'Seus números confirmados' : 'Seu número confirmado'}: ${juntarE(numeros)} ✅`,
     '',
-    `Quando quiser conferir, é só abrir o link 👇`,
+    `Quando quiser acompanhar a rifa, é só abrir o link 👇`,
     linkSiteDaPessoa(rifaId, numeros),
     '',
     'Cada número é um tijolinho do nosso novo lar 🧱❤️ Que Deus continue sempre te abençoando! 🙏✨',

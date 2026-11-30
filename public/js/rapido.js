@@ -60,13 +60,11 @@
     var ini = Number(r.inicio) || 1;
     var fim = ini + (Number(r.totalNumeros) || 0) - 1;
     var ocup = {};
-    var meus = {};
-    (new URLSearchParams(location.search).get('meus') || '').split(',').forEach(function (x) { if (Number(x) > 0) meus[Number(x)] = true; });
     ocupados.forEach(function (n) { ocup[n] = true; });
     var partes = [];
     for (var n = ini; n <= fim; n++) {
       var o = !!ocup[n];
-      partes.push('<button type="button" class="num ' + (o ? 'ocupado' : 'livre') + (meus[n] ? ' seu' : '') + '" data-n="' + n + '"'
+      partes.push('<button type="button" class="num ' + (o ? 'ocupado' : 'livre') + '" data-n="' + n + '"'
         + (o ? ' disabled' : '') + ' aria-pressed="false" aria-label="Número ' + n + ', ' + (o ? 'vendido' : 'disponível')
         + '"><span>' + n + '</span></button>');
     }
