@@ -1,6 +1,6 @@
 // Painel ADM. Todas as operações aqui são validadas também pelas regras do
 // Firestore: só funcionam para usuários logados que estão na coleção /admins.
-import { app, db } from './firebase.js';
+import { app, db, EMULADOR } from './firebase.js';
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
   EmailAuthProvider, reauthenticateWithCredential, updatePassword, connectAuthEmulator,
@@ -14,7 +14,7 @@ import {
 } from './util.js';
 
 const auth = getAuth(app);
-if (new URLSearchParams(location.search).has('emulador')) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+if (EMULADOR) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 
 const $ = (id) => document.getElementById(id);
 const estado = {

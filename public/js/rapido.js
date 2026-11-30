@@ -2,7 +2,8 @@
 // grande do Firebase terminar de baixar. Busca só o necessário, direto da API do banco,
 // e desenha a cartela. Depois o app.js assume (tempo real e reservas).
 (function () {
-  var emulador = new URLSearchParams(location.search).has('emulador');
+  var emulador = (location.hostname === '127.0.0.1' || location.hostname === 'localhost')
+    && new URLSearchParams(location.search).has('emulador');
   var base = (emulador ? 'http://127.0.0.1:8080' : 'https://firestore.googleapis.com')
     + '/v1/projects/rifa-gugaftv/databases/(default)/documents/';
 

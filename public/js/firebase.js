@@ -26,8 +26,10 @@ if (ehPainel) {
 } else banco = getFirestore(app);
 export const db = banco;
 
-// Conecta ao emulador local quando a página é aberta com ?emulador
-if (new URLSearchParams(location.search).has('emulador')) {
+// Conecta ao emulador local quando a página é aberta com ?emulador — só no computador de testes
+// (no site publicado o parâmetro é ignorado).
+export const EMULADOR = ['127.0.0.1', 'localhost'].includes(location.hostname) && new URLSearchParams(location.search).has('emulador');
+if (EMULADOR) {
   const { connectFirestoreEmulator } = await import('/vendor/firebase/13.4.0/firebase-firestore.js');
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
 }
