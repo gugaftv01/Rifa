@@ -268,3 +268,7 @@ section[data-painel="seguranca"] h3 { margin: 1.4rem 0 .6rem; }
 }
 .ver-senha:hover { opacity: 1; }
 .ver-senha[aria-pressed="true"] { opacity: 1; }
+
+/* Agradecimento já enviado */
+.mini-ok { font-style: normal; margin-left: .25rem; }
+.nota-agr { margin: .3rem 0 0; font-size: .82rem; color: #1f7a43; font-weight: 600; }

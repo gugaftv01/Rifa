@@ -326,8 +326,14 @@ $('dlg-num').addEventListener('keydown', (e) => {
 // Lista de nomes no canto direito da aba Números (só da rifa escolhida).
 function desenharNomesLado(r) {
   const grupos = pedidos().filter((g) => g.rifaId === r.id);
-  const linha = (g, itens) => `<li><button type="button" data-pessoa="${escapar(g.chave)}">
-      <strong>${escapar(g.nome)}${itens[0].status !== 'vendido' && avisosDe(itens) ? ` <em class="mini-aviso">📣${avisosDe(itens)}</em>` : ''}</strong><span>${itens.map((x) => x.numero).join(', ')}</span></button></li>`;
+  const linha = (g, itens) => {
+    const pago = itens[0].status === 'vendido';
+    const ag = pago && agradecimentoDe(itens);
+    const marca = !pago && avisosDe(itens) ? ` <em class="mini-aviso">📣${avisosDe(itens)}</em>`
+      : ag ? ` <em class="mini-ok" title="Agradecido${ag.agradecidoPor ? ` por ${escapar(ag.agradecidoPor)}` : ''}">💚</em>` : '';
+    return `<li><button type="button" data-pessoa="${escapar(g.chave)}">
+      <strong>${escapar(g.nome)}${marca}</strong><span>${itens.map((x) => x.numero).join(', ')}</span></button></li>`;
+  };
   const res = grupos.filter((g) => g.pendentes.length).map((g) => linha(g, g.pendentes));
   const pag = grupos.map((g) => [g, g.itens.filter((x) => x.status === 'vendido')]).filter(([, it]) => it.length).map(([g, it]) => linha(g, it));
   $('nl-reservados').innerHTML = res.join('') || '<li class="vazio-lado">Ninguém reservado</li>';
@@ -375,15 +381,32 @@ function linkAgradecer({ nome, telefone, numeros, rifaId }, cobrador) {
     `Acompanhe a rifa aqui 👇`,
     linkSiteDaPessoa(rifaId),
     '',
-    'Boa sorte! 🍀 Que Deus continue sempre te abençoando 🙏✨',
+    'Você faz parte de um sonho que está virando realidade 🏡✨',
+    'Que Deus continue sempre te abençoando e multiplique tudo de bom na sua vida 🙏💛',
   ].join('\n');
   return linkWhatsApp(telefone, texto);
 }
+// Quem já foi agradecido (entre os números pagos), com nome de quem mandou e quando.
+const agradecimentoDe = (itens) => itens.filter((x) => x.status === 'vendido' && x.agradecidoEm)
+  .sort((a, b) => (b.agradecidoEm?.toMillis?.() ?? 0) - (a.agradecidoEm?.toMillis?.() ?? 0))[0];
 function botoesAgradecer(dados, classe = 'btn btn-verde btn-peq') {
   if (!dados.telefone) return '';
+  const ids = (dados.ids || []).join(',');
   return estado.cobradores.filter((c) => c.nome && c.telefone).map((c) =>
-    `<a class="${classe}" href="${linkAgradecer(dados, c)}" target="_blank" rel="noopener" data-agradecer="1">💚 Agradecer como ${escapar(c.nome)}</a>`).join('');
+    `<a class="${classe}" href="${linkAgradecer(dados, c)}" target="_blank" rel="noopener" data-agradecer="1" data-ag-ids="${ids}" data-ag-por="${escapar(c.nome)}">💚 Agradecer como ${escapar(c.nome)}</a>`).join('');
 }
+// Ao tocar em "Agradecer como X", anota no pedido que o agradecimento foi enviado.
+function registrarAgradecimento(ids, por) {
+  if (!ids.length) return;
+  const batch = writeBatch(db);
+  ids.forEach((id) => batch.update(doc(db, 'reservas', id), { agradecidoEm: serverTimestamp(), agradecidoPor: por || '' }));
+  batch.commit().then(() => toast('Agradecimento anotado 💚')).catch((err) => toast('Não consegui anotar: ' + err.message, 'erro'));
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-agradecer]');
+  if (!a) return;
+  registrarAgradecimento((a.dataset.agIds || '').split(',').filter(Boolean), a.dataset.agPor);
+});
 
 /* ---------- Cobrança pelo WhatsApp (Guga / Marcela) ---------- */
 const nomeCurto = (n) => (n || '').trim().split(/\s+/)[0].toLowerCase().replace(/^./, (c) => c.toUpperCase());
@@ -680,8 +703,10 @@ function abrirNumero(rifaId, n) {
   } else if (res && res.status === 'vendido' && res.telefone && estado.cobradores.some((c) => c.nome && c.telefone)) {
     const pagos = estado.reservas.filter((x) => x.rifaId === rifaId && x.status === 'vendido' && x.telefone === res.telefone)
       .sort((a, b) => a.numero - b.numero);
+    const jaAg = agradecimentoDe(pagos);
     $('dn-cobrar').innerHTML = `<span>Agradecer pelo WhatsApp (vai com o link do site):</span>
-      <div class="dn-enviar">${botoesAgradecer({ nome: res.nome, telefone: res.telefone, rifaId, numeros: pagos.map((x) => x.numero) })}</div>`;
+      ${jaAg ? `<small class="dn-aviso-resumo">💚 Já agradecido${jaAg.agradecidoPor ? ` por ${escapar(jaAg.agradecidoPor)}` : ''}${jaAg.agradecidoEm?.toDate ? ` em ${jaAg.agradecidoEm.toDate().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</small>` : ''}
+      <div class="dn-enviar">${botoesAgradecer({ nome: res.nome, telefone: res.telefone, rifaId, numeros: pagos.map((x) => x.numero), ids: pagos.map((x) => x.id) })}</div>`;
     $('dn-cobrar').hidden = false;
   } else $('dn-cobrar').innerHTML = '';
   $('dlg-num').showModal();
@@ -808,10 +833,11 @@ function cartaoPedido(g) {
       </div>
       <div class="chips">${g.itens.map((x) => `<button type="button" class="chip ${x.status === 'vendido' ? 'pago' : ''}" data-abrir="${escapar(x.rifaId)}" data-n="${x.numero}" title="Detalhes do número ${x.numero}">${x.numero}</button>`).join('')}</div>
       <div class="pedido-total">${g.itens.length} ${g.itens.length === 1 ? 'número' : 'números'} · ${brl(g.itens.length * preco)}${g.situacao === 'parcial' ? ` <small>(falta ${brl(valorPendente)})</small>` : ''}</div>
+      ${(() => { const ag = agradecimentoDe(g.itens); return ag ? `<p class="nota-agr">💚 Agradecido${ag.agradecidoPor ? ` por ${escapar(ag.agradecidoPor)}` : ''}${ag.agradecidoEm?.toDate ? ` em ${ag.agradecidoEm.toDate().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</p>` : ''; })()}
       <div class="pedido-acoes">
         ${g.situacao !== 'pago' ? `<button type="button" class="btn btn-verde btn-peq" data-pagar="${escapar(g.chave)}">✅ ${g.pendentes.length > 1 ? `Confirmar pagamento de todos (${g.pendentes.length} números · ${brl(valorPendente)})` : `Confirmar pagamento (${brl(valorPendente)})`}</button>` : ''}
         ${cobrar}
-        ${g.situacao !== 'pendente' ? botoesAgradecer({ nome: g.nome, telefone: g.telefone, rifaId: g.rifaId, numeros: g.itens.filter((x) => x.status === 'vendido').map((x) => x.numero) }) : ''}
+        ${g.situacao !== 'pendente' ? botoesAgradecer({ nome: g.nome, telefone: g.telefone, rifaId: g.rifaId, numeros: g.itens.filter((x) => x.status === 'vendido').map((x) => x.numero), ids: g.itens.filter((x) => x.status === 'vendido').map((x) => x.id) }) : ''}
         <button type="button" class="btn btn-sec btn-peq" data-liberar="${escapar(g.chave)}">Liberar tudo</button>
       </div>
     </article>`;

@@ -271,7 +271,16 @@ try {
   assert.deepEqual(agradecimentos.map((x) => x[0].trim()), ['💚 Agradecer como Guga', '💚 Agradecer como Marcela']);
   assert.match(agradecimentos[0][1], /Seu Pix chegou!/);
   assert.match(agradecimentos[0][1], /https:\/\/charifa\.guga-sites\.com\.br\/#rifa-1/);
+  assert.match(agradecimentos[0][1], /Que Deus continue sempre te aben/);
+  assert.doesNotMatch(agradecimentos[0][1], /Boa sorte/);
   await adm.screenshot({ path: `${SHOTS}/adm-ficha-pessoa.png` });
+  // Ao tocar em "Agradecer", fica anotado e aparece o 💚 na lista de pagos.
+  const [pop] = await Promise.all([
+    adm.waitForEvent('popup').catch(() => null),
+    adm.click('#dlg-pessoa a[data-agradecer]'),
+  ]);
+  if (pop) await pop.close().catch(() => {});
+  await adm.waitForFunction(() => /💚/.test(document.querySelector('#nl-pagos')?.innerHTML || ''), null, { timeout: 8000 });
   await adm.click('#pessoa-fechar');
   await adm.waitForFunction(() => document.querySelector('#nl-pagos').textContent.includes('Pessoa'));
   ok('tocar no nome reservado confirma o pagamento de todos; pago tem "Agradecer" com o link do site');
