@@ -23,9 +23,55 @@ export const soDigitos = (s) => String(s || '').replace(/\D/g, '');
 
 export function formatarTelefone(t) {
   const d = soDigitos(t);
-  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d[2]} ${d.slice(3, 7)}-${d.slice(7)}`;
   if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   return d;
+}
+
+// Formata enquanto digita: (61) 9 9889-8416. Celular (9 na frente) ou fixo (61) 3333-4444.
+export function mascaraTelefone(valor) {
+  const d = soDigitos(valor).slice(0, 11);
+  if (!d) return '';
+  if (d.length <= 2) return `(${d}`;
+  const ddd = d.slice(0, 2);
+  const r = d.slice(2);
+  if (r[0] === '9') {
+    const resto = r.slice(1);
+    let s = `(${ddd}) 9`;
+    if (resto.length) s += ` ${resto.slice(0, 4)}`;
+    if (resto.length > 4) s += `-${resto.slice(4, 8)}`;
+    return s;
+  }
+  let s = `(${ddd}) ${r.slice(0, 4)}`;
+  if (r.length > 4) s += `-${r.slice(4, 8)}`;
+  return s;
+}
+
+// Liga a máscara num campo: já começa com "(61) 9 " e formata sozinho.
+export function campoTelefone(input) {
+  const ultimo = () => input.dataset.ultimo || '';
+  input.setAttribute('placeholder', '(61) 9 9889-8416');
+  input.setAttribute('maxlength', '16');
+  input.addEventListener('focus', () => {
+    if (!input.value) {
+      input.value = '(61) 9 ';
+      input.dataset.ultimo = '619';
+      const fim = input.value.length;
+      input.setSelectionRange?.(fim, fim);
+    }
+  });
+  input.addEventListener('input', (e) => {
+    let d = soDigitos(input.value);
+    // Número colado ou preenchido pelo celular (ex.: +55 61 98888-7777): fica com os 11 últimos dígitos.
+    if (d.length > 11) d = d.slice(-11);
+    // Apagar um espaço, parêntese ou traço apaga o último número.
+    if (e.inputType?.startsWith('delete') && d === ultimo()) d = d.slice(0, -1);
+    input.value = mascaraTelefone(d);
+    input.dataset.ultimo = d;
+  });
+  input.addEventListener('blur', () => {
+    if (soDigitos(input.value).length <= 3) { input.value = ''; input.dataset.ultimo = ''; }
+  });
 }
 
 export function linkWhatsApp(numero, texto) {

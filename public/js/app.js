@@ -4,7 +4,7 @@ import {
   collection, doc, onSnapshot, writeBatch, serverTimestamp,
 } from '/vendor/firebase/13.4.0/firebase-firestore.js';
 import {
-  CONFIG_PADRAO, brl, faixa, soDigitos, formatarTelefone, linkWhatsApp, escapar, toast,
+  CONFIG_PADRAO, brl, faixa, soDigitos, formatarTelefone, campoTelefone, linkWhatsApp, escapar, toast,
 } from './util.js';
 
 const MAX_SELECAO = 30;
@@ -286,10 +286,7 @@ $('btn-reservar').addEventListener('click', () => {
 
 $('btn-cancelar').addEventListener('click', () => $('dlg-reserva').close());
 
-$('in-tel').addEventListener('input', (e) => {
-  const d = soDigitos(e.target.value).slice(0, 11);
-  e.target.value = d.length > 2 ? formatarTelefone(d) || d : d;
-});
+campoTelefone($('in-tel'));
 
 $('form-reserva').addEventListener('submit', async (e) => {
   e.preventDefault();

@@ -10,7 +10,7 @@ import {
   writeBatch, serverTimestamp, query, where, deleteField, orderBy, limit,
 } from '/vendor/firebase/13.4.0/firebase-firestore.js';
 import {
-  CONFIG_PADRAO, brl, faixa, soDigitos, formatarTelefone, linkWhatsApp, escapar, toast, prepararImagem,
+  CONFIG_PADRAO, brl, faixa, soDigitos, formatarTelefone, campoTelefone, linkWhatsApp, escapar, toast, prepararImagem,
 } from './util.js';
 
 const auth = getAuth(app);
@@ -345,7 +345,8 @@ $('btn-lote').addEventListener('click', () => {
   $('lote-nome').focus();
 });
 $('lote-cancelar').addEventListener('click', fecharLote);
-$('lote-tel').addEventListener('input', (e) => { const d = soDigitos(e.target.value).slice(0, 11); e.target.value = d.length > 2 ? formatarTelefone(d) || d : d; });
+campoTelefone($('lote-tel'));
+campoTelefone($('dn-tel'));
 $('lote').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-lote]');
   if (!b) return;

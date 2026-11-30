@@ -89,6 +89,19 @@ try {
   await a.click('#grade .num[data-n="7"]');
   assert.equal(await a.locator('#grade .num.meu').count(), 2);
   ok('números disponíveis podem ser selecionados');
+  // Telefone: já começa com (61) 9 e formata sozinho
+  await a.click('#btn-reservar');
+  await a.click('#in-tel');
+  assert.equal(await a.inputValue('#in-tel'), '(61) 9 ');
+  await a.keyboard.type('98898416');
+  assert.equal(await a.inputValue('#in-tel'), '(61) 9 9889-8416');
+  await a.fill('#in-tel', '');
+  await a.click('#in-tel');
+  await a.evaluate(() => { const i = document.querySelector('#in-tel'); i.value += '+55 61 98888-7777'; i.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste', bubbles: true })); });
+  assert.equal(await a.inputValue('#in-tel'), '(61) 9 8888-7777');
+  await a.fill('#in-tel', '');
+  await a.click('#btn-cancelar');
+  ok('campo de WhatsApp já começa com (61) 9 e formata como (61) 9 9889-8416');
   await a.click('#btn-reservar');
   await a.fill('#in-nome', 'Maria Silva');
   await a.fill('#in-tel', '61999998888');

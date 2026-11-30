@@ -88,8 +88,8 @@
 .legenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: .9rem; color: var(--texto-suave); margin-bottom: 8px; }
 .legenda span { display: inline-flex; align-items: center; gap: 6px; }
 .bolinha { width: 16px; height: 16px; border-radius: 5px; display: inline-block; }
-.bolinha.livre { background: var(--verde); }
-.bolinha.ocupado { background: var(--vermelho); }
+.bolinha.livre { background: #fff; box-shadow: inset 0 0 0 2px #c9ced8; }
+.bolinha.ocupado { background: var(--verde); }
 .bolinha.reservado { background: var(--laranja); }
 .segmentado { display: inline-flex; background: var(--fundo); border-radius: 999px; padding: 4px; border: 1px solid var(--borda); }
 .segmentado button {
@@ -104,9 +104,9 @@
   font-variant-numeric: tabular-nums; cursor: pointer; border: 2px solid transparent;
   transition: transform .1s, background .15s;
 }
-.num.livre { background: var(--verde-fundo); color: #11743a; border-color: var(--verde-borda); }
-.num.livre:hover { background: #d3f1de; transform: translateY(-1px); }
-.num.ocupado { background: var(--vermelho); color: #fff; }
+.num.livre { background: #fff; color: var(--texto); border-color: #d5d9e2; }
+.num.livre:hover { background: #f3f5f9; transform: translateY(-1px); }
+.num.ocupado { background: var(--verde); color: #fff; border-color: #11843c; }
 .num.reservado { background: var(--laranja); color: #fff; }
 .num:active { transform: scale(.94); }
 .rifa-adm .premio { white-space: pre-line; color: var(--texto); }
@@ -164,3 +164,10 @@ section[data-painel="seguranca"] h3 { margin: 1.4rem 0 .6rem; }
 .cards-resumo .destaque-falta span, .cards-resumo .destaque-falta small { color: #cfd6f3; }
 .cards-resumo .destaque-falta strong { color: #fff; font-size: 2rem; }
 .cards-resumo .destaque-falta small { display: block; }
+
+/* Cores por situação: pago = verde, reservado = laranja, disponível = branco */
+.pedido { background: #fff4e0; border-left-color: var(--laranja); }
+.pedido.pago { background: #e3f6ea; border-left-color: var(--verde); }
+.pedido.parcial { background: #e8efff; }
+.chip { background: var(--laranja); color: #fff; }
+.chip.pago { background: var(--verde); color: #fff; }
