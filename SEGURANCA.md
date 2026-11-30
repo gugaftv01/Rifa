@@ -44,3 +44,12 @@ No painel: **Segurança → Baixar backup completo**. O arquivo tem nome e Whats
   Em "Restrições de aplicativo", escolha **Referenciadores HTTP** e adicione `https://rifa-gugaftv.web.app/*` e
   `https://rifa-gugaftv.firebaseapp.com/*`. Se o site for para outro endereço, adicione esse endereço também.
 - **Exigir senha forte no próprio Firebase:** Firebase Console → Authentication → Configurações → Política de senha.
+
+## Revisão de 30/11/2026
+- Cadastro de contas novas desligado no Firebase Auth (só o ADM existente entra).
+- Política de senha: 8+ caracteres, maiúscula, minúscula e número.
+- Chave do Firebase restrita aos endereços do site (charifa.guga-sites.com.br, rifa-gugaftv.web.app,
+  rifa-gugaftv.firebaseapp.com e o servidor de testes local) e só às APIs Firestore e Login.
+  Se um dia usar outro domínio, ele precisa ser adicionado na chave (Google Cloud → APIs e serviços → Credenciais).
+- Modo de teste (?emulador) só funciona no computador local.
+- Cabeçalhos: HSTS, X-Frame-Options, Permissions-Policy, COOP e CSP sem scripts de fora.
