@@ -23,6 +23,7 @@ const estado = {
   config: { ...CONFIG_PADRAO },
   numRifa: null,
   numFiltro: 'todos',
+  cobradores: [],
   acessos: [],
   tentativas: [],
   parar: [],
@@ -172,6 +173,12 @@ function iniciarOuvintes() {
   estado.parar.push(onSnapshot(query(collection(db, 'tentativas'), orderBy('quando', 'desc'), limit(50)), (s) => {
     estado.tentativas = s.docs.map((d) => ({ id: d.id, ...d.data() }));
     desenharSeguranca();
+  }, erro));
+  // Telefones de quem cobra: documento privado (só o ADM lê).
+  estado.parar.push(onSnapshot(doc(db, 'privado/cobranca'), (s) => {
+    estado.cobradores = (s.exists() ? s.data().pessoas : []) || [];
+    desenharCobradores();
+    redesenhar();
   }, erro));
   estado.parar.push(onSnapshot(doc(db, 'config/site'), (s) => {
     estado.config = { ...CONFIG_PADRAO, ...(s.exists() ? s.data() : {}) };
@@ -323,6 +330,43 @@ document.querySelector('.nomes-lado').addEventListener('click', (e) => {
   if (b) abrirNumero(b.dataset.abrir, Number(b.dataset.n));
 });
 
+/* ---------- Cobrança pelo WhatsApp (Guga / Marcela) ---------- */
+const nomeCurto = (n) => (n || '').trim().split(/\s+/)[0].toLowerCase().replace(/^./, (c) => c.toUpperCase());
+const juntarE = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : String(l[0]));
+function linkCobranca({ nome, telefone, numeros, rifaId }, cobrador) {
+  const r = rifaPorId(rifaId);
+  const total = brl(numeros.length * (Number(r?.preco) || 0));
+  const nums = numeros.length === 1 ? `o número ${numeros[0]}` : `os números ${juntarE(numeros)}`;
+  const pix = estado.config.pix ? `A chave Pix é ${estado.config.pix}.` : '';
+  const texto = [
+    `Oi ${nomeCurto(nome)}! Tudo bem? 😊 Aqui é ${cobrador.nome}, da ${estado.config.titulo || 'Chá Rifa'} 🏡`,
+    `Vi que você reservou ${nums}, mas ainda não recebi o pagamento. Deu ${total}. ${pix}`.trim(),
+    `Quando fizer, me manda o comprovante aqui no meu WhatsApp ${formatarTelefone(cobrador.telefone)}, por favor. Obrigado! 🙏`,
+  ].join('\n');
+  return linkWhatsApp(telefone, texto);
+}
+function botoesCobranca(dados, classe = 'btn btn-whats btn-peq') {
+  if (!dados.telefone || !estado.cobradores.length) return '';
+  return estado.cobradores.filter((c) => c.nome && c.telefone).map((c) =>
+    `<a class="${classe}" href="${linkCobranca(dados, c)}" target="_blank" rel="noopener">Cobrar como ${escapar(c.nome)}</a>`).join('');
+}
+
+function desenharCobradores() {
+  const f = $('form-cobradores');
+  [0, 1].forEach((i) => {
+    if (document.activeElement !== f.elements[`nome${i}`]) f.elements[`nome${i}`].value = estado.cobradores[i]?.nome || '';
+    if (document.activeElement !== f.elements[`tel${i}`]) f.elements[`tel${i}`].value = estado.cobradores[i]?.telefone ? formatarTelefone(estado.cobradores[i].telefone) : '';
+  });
+}
+$('form-cobradores').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const pessoas = [0, 1].map((i) => ({ nome: f.elements[`nome${i}`].value.trim(), telefone: soDigitos(f.elements[`tel${i}`].value) }))
+    .filter((p) => p.nome && p.telefone.length >= 10);
+  try { await setDoc(doc(db, 'privado', 'cobranca'), { pessoas }); toast('Salvo!'); }
+  catch (err) { toast('Erro ao salvar: ' + err.message, 'erro'); }
+});
+
 function desenharNumeros() {
   const r = rifaPorId(estado.numRifa);
   if (!r) { $('num-grade').innerHTML = '<p class="vazio">Crie uma rifa primeiro.</p>'; return; }
@@ -339,6 +383,15 @@ function desenharNumeros() {
   }
   $('num-grade').innerHTML = partes.join('') || '<p class="vazio">Nenhum número neste filtro.</p>';
   desenharNomesLado(r);
+  const s = estatisticas(r);
+  $('num-contagem').innerHTML = `
+    <div class="c-res"><span>Reservados</span><strong>${s.reservados}</strong></div>
+    <div class="c-pag"><span>Pagos</span><strong>${s.vendidos}</strong></div>
+    <div class="c-liv"><span>Disponíveis</span><strong>${s.livres}</strong></div>`;
+  $('cnt-todos').textContent = `(${r.totalNumeros})`;
+  $('cnt-livres').textContent = `(${s.livres})`;
+  $('cnt-reservado').textContent = `(${s.reservados})`;
+  $('cnt-vendido').textContent = `(${s.vendidos})`;
 }
 
 $('num-grade').addEventListener('click', (e) => {
@@ -381,6 +434,8 @@ $('btn-lote').addEventListener('click', () => {
 $('lote-cancelar').addEventListener('click', fecharLote);
 campoTelefone($('lote-tel'));
 campoTelefone($('dn-tel'));
+campoTelefone(document.querySelector('#form-cobradores [name=tel0]'));
+campoTelefone(document.querySelector('#form-cobradores [name=tel1]'));
 $('lote').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-lote]');
   if (!b) return;
@@ -438,6 +493,14 @@ function abrirNumero(rifaId, n) {
   }
   $('dn-acoes').innerHTML = acoes.join('');
   $('dn-acoes').classList.remove('pronto');
+  // Número reservado: botões para cobrar a pessoa (todos os números reservados dela nesta rifa).
+  const cobrarHtml = res && res.status !== 'vendido'
+    ? botoesCobranca({
+      nome: res.nome, telefone: res.telefone, rifaId,
+      numeros: estado.reservas.filter((x) => x.rifaId === rifaId && x.status !== 'vendido' && x.telefone === res.telefone).map((x) => x.numero).sort((a, b) => a - b),
+    }) : '';
+  $('dn-cobrar').innerHTML = cobrarHtml ? `<span>Cobrar pelo WhatsApp:</span>${cobrarHtml}` : '';
+  $('dn-cobrar').hidden = !cobrarHtml;
   $('dlg-num').showModal();
   // Número ocupado: foco na janela para os atalhos 1, 2 e 3 funcionarem; livre: foco no nome.
   if (res) $('dlg-num').focus(); else $('dn-nome').focus();
@@ -549,7 +612,7 @@ function cartaoPedido(g) {
     const etiqueta = { pago: 'Pago', pendente: 'Aguardando pagamento', parcial: 'Pago em parte' }[g.situacao];
     const quando = g.data ? new Date(g.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
     const valorPendente = g.pendentes.length * preco;
-    const cobrar = linkWhatsApp(g.telefone, `Olá ${g.nome}! Tudo bem? 😊\nSua reserva na *Cartela ${pos}* da Chá Rifa: números *${g.pendentes.map((x) => x.numero).join(', ')}*.\nTotal: *${brl(valorPendente)}*.\nAssim que fizer o Pix, me manda o comprovante, por favor. Obrigado! 🏡`);
+    const cobrar = g.situacao !== 'pago' ? botoesCobranca({ nome: g.nome, telefone: g.telefone, rifaId: g.rifaId, numeros: g.pendentes.map((x) => x.numero) }) : '';
     const agradecer = linkWhatsApp(g.telefone, `Olá ${g.nome}! Recebemos seu pagamento 🎉\nSeus números na *Cartela ${pos}*: *${nums}*.\nMuito obrigado e boa sorte! 🍀🏡`);
     return `<article class="pedido ${g.situacao}">
       <div class="pedido-topo">
@@ -563,7 +626,7 @@ function cartaoPedido(g) {
       <div class="pedido-total">${g.itens.length} ${g.itens.length === 1 ? 'número' : 'números'} · ${brl(g.itens.length * preco)}${g.situacao === 'parcial' ? ` <small>(falta ${brl(valorPendente)})</small>` : ''}</div>
       <div class="pedido-acoes">
         ${g.situacao !== 'pago' ? `<button type="button" class="btn btn-verde btn-peq" data-pagar="${escapar(g.chave)}">✅ Confirmar pagamento (${brl(valorPendente)})</button>` : ''}
-        ${g.telefone && g.situacao !== 'pago' && cobrar ? `<a class="btn btn-whats btn-peq" href="${cobrar}" target="_blank" rel="noopener">Cobrar no WhatsApp</a>` : ''}
+        ${cobrar}
         ${g.telefone && g.situacao === 'pago' && agradecer ? `<a class="btn btn-whats btn-peq" href="${agradecer}" target="_blank" rel="noopener">Enviar confirmação</a>` : ''}
         <button type="button" class="btn btn-sec btn-peq" data-liberar="${escapar(g.chave)}">Liberar tudo</button>
       </div>

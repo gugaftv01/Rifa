@@ -66,6 +66,11 @@ service cloud.firestore {
         && request.resource.data.quando == request.time;
     }
 
+    // Dados só do ADM (ex.: telefones de quem cobra).
+    match /privado/{docId} {
+      allow read, write: if isAdmin();
+    }
+
     match /admins/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;

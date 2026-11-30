@@ -206,3 +206,12 @@ section[data-painel="seguranca"] h3 { margin: 1.4rem 0 .6rem; }
 #dn-acoes.pronto .btn:nth-child(2) { animation-delay: .2s; }
 #dn-acoes.pronto .btn:nth-child(3) { animation-delay: .4s; }
 @media (prefers-reduced-motion: reduce) { #dn-acoes.pronto .btn { animation: none; } }
+
+/* Contagem na aba Números e botões de cobrança */
+.cards-resumo.contagem { grid-template-columns: repeat(3, 1fr); margin: 4px 0 12px; }
+.contagem .c-res { background: #fff4e0; } .contagem .c-res strong { color: #b45309; }
+.contagem .c-pag { background: #e3f6ea; } .contagem .c-pag strong { color: #11743a; }
+.contagem .c-liv { background: #fff; }
+.segmentado button span { font-weight: 700; opacity: .8; }
+.dn-cobrar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: .7rem 0 0; }
+.dn-cobrar span { width: 100%; font-weight: 700; font-size: .9rem; }

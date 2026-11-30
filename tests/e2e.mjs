@@ -198,6 +198,28 @@ try {
   await adm.waitForFunction(() => document.querySelector('#nl-pagos').textContent.includes('Maria Silva'));
   ok('lista de nomes no canto mostra quem reservou; atalho 3 confirmou o pagamento do número 5');
 
+  // Contagem na aba Números e cobrança pelo WhatsApp (Guga / Marcela)
+  await adm.waitForFunction(() => document.querySelector('#num-contagem .c-pag strong').textContent === '1'
+    && document.querySelector('#num-contagem .c-res strong').textContent === '2'
+    && document.querySelector('#cnt-livres').textContent === '(97)');
+  await adm.click('[data-secao="conta"]');
+  await adm.fill('#form-cobradores [name=nome0]', 'Guga');
+  await adm.fill('#form-cobradores [name=tel0]', '61911110000');
+  await adm.fill('#form-cobradores [name=nome1]', 'Marcela');
+  await adm.fill('#form-cobradores [name=tel1]', '61922220000');
+  await adm.click('#form-cobradores button[type=submit]');
+  await adm.click('[data-secao="numeros"]');
+  await adm.click('#num-grade .num[data-n="10"]');
+  await adm.waitForFunction(() => document.querySelectorAll('#dn-cobrar a').length === 2);
+  const cobrancas = await adm.$$eval('#dn-cobrar a', (as) => as.map((x) => [x.textContent, decodeURIComponent(x.href)]));
+  assert.match(cobrancas[0][0], /Cobrar como Guga/);
+  assert.match(cobrancas[1][0], /Cobrar como Marcela/);
+  assert.match(cobrancas[0][1], /Aqui é Guga/);
+  assert.match(cobrancas[1][1], /\(61\) 9 2222-0000/);
+  await adm.screenshot({ path: `${SHOTS}/adm-cobrar.png` });
+  await adm.keyboard.press('Escape');
+  ok('aba Números mostra quantos reservados, pagos e disponíveis; número reservado tem "Cobrar como Guga/Marcela"');
+
   // ADM vende um número livre direto: digita o nome e o WhatsApp e aperta 3 no teclado
   await adm.click('#num-grade .num[data-n="50"]');
   await adm.fill('#dn-nome', 'Venda Balcão');

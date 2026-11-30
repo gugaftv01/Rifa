@@ -177,3 +177,11 @@ test('cartela "em breve" não aceita reservas de visitantes (só o ADM registra)
   await assertFails(reservar(intruso(), 'em-breve', 850));
   await assertSucceeds(reservar(admin(), 'em-breve', 802));
 });
+
+test('dados privados (telefones de quem cobra) só o ADM lê e grava', async () => {
+  await assertFails(getDoc(doc(visitante(), 'privado/cobranca')));
+  await assertFails(getDoc(doc(intruso(), 'privado/cobranca')));
+  await assertFails(setDoc(doc(intruso(), 'privado/cobranca'), { pessoas: [] }));
+  await assertSucceeds(setDoc(doc(admin(), 'privado/cobranca'), { pessoas: [{ nome: 'A', telefone: '61900000000' }] }));
+  await assertSucceeds(getDoc(doc(admin(), 'privado/cobranca')));
+});

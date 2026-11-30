@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Painel ADM</title>
   <meta name="theme-color" content="#1e2a5a">
-  <link rel="stylesheet" href="/css/style.css?v=32">
-  <link rel="stylesheet" href="/css/admin.css?v=32">
+  <link rel="stylesheet" href="/css/style.css?v=33">
+  <link rel="stylesheet" href="/css/admin.css?v=33">
 </head>
 <body class="adm">
   <!-- Login -->
@@ -71,10 +71,10 @@
         <div class="linha-ferramentas">
           <select id="num-rifa" aria-label="Rifa"></select>
           <div class="segmentado" role="group" aria-label="Filtro">
-            <button type="button" data-nfiltro="todos" class="ativo">Todos</button>
-            <button type="button" data-nfiltro="livres">Disponíveis</button>
-            <button type="button" data-nfiltro="reservado">Reservados</button>
-            <button type="button" data-nfiltro="vendido">Vendidos</button>
+            <button type="button" data-nfiltro="todos" class="ativo">Todos <span id="cnt-todos"></span></button>
+            <button type="button" data-nfiltro="livres">Disponíveis <span id="cnt-livres"></span></button>
+            <button type="button" data-nfiltro="reservado">Reservados <span id="cnt-reservado"></span></button>
+            <button type="button" data-nfiltro="vendido">Pagos <span id="cnt-vendido"></span></button>
           </div>
         </div>
         <div class="legenda">
@@ -82,6 +82,7 @@
           <span><i class="bolinha reservado"></i>Reservado (aguardando pagamento)</span>
           <span><i class="bolinha ocupado"></i>Pago</span>
         </div>
+        <div class="cards-resumo contagem" id="num-contagem"></div>
         <div class="lote-barra">
           <button type="button" class="btn btn-verde" id="btn-lote">+ Venda rápida (vários números)</button>
           <p class="dica" id="num-dica">Toque em um número para vender, reservar, confirmar pagamento ou liberar.</p>
@@ -192,6 +193,16 @@
           <p class="erro larga" id="senha-erro" role="alert"></p>
           <div class="larga"><button class="btn" type="submit">Alterar senha</button></div>
         </form>
+
+        <h3>Quem cobra pelo WhatsApp</h3>
+        <p class="dica">Aparecem como botões "Cobrar como…" nos números reservados. Esses dados ficam guardados só para o ADM.</p>
+        <form id="form-cobradores" class="form-grade">
+          <label>Nome 1 <input name="nome0" maxlength="30"></label>
+          <label>WhatsApp 1 <input name="tel0" inputmode="tel"></label>
+          <label>Nome 2 <input name="nome1" maxlength="30"></label>
+          <label>WhatsApp 2 <input name="tel1" inputmode="tel"></label>
+          <div class="larga"><button class="btn" type="submit">Salvar quem cobra</button></div>
+        </form>
       </section>
     </main>
   </div>
@@ -201,6 +212,7 @@
     <form id="form-num" method="dialog">
       <h2 id="dn-titulo"></h2>
       <p id="dn-info" class="dlg-resumo"></p>
+      <div class="dn-cobrar" id="dn-cobrar" hidden></div>
       <div id="dn-campos">
         <label>Nome <input id="dn-nome" maxlength="80"></label>
         <label>WhatsApp <input id="dn-tel" inputmode="tel"></label>
@@ -243,6 +255,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="/js/admin.js?v=32"></script>
+  <script type="module" src="/js/admin.js?v=33"></script>
 </body>
 </html>
