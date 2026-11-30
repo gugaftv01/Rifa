@@ -198,14 +198,17 @@ try {
   await adm.waitForFunction(() => document.querySelector('#nl-pagos').textContent.includes('Maria Silva'));
   ok('lista de nomes no canto mostra quem reservou; atalho 3 confirmou o pagamento do número 5');
 
-  // ADM vende um número livre direto
+  // ADM vende um número livre direto: digita o nome e o WhatsApp e aperta 3 no teclado
   await adm.click('#num-grade .num[data-n="50"]');
   await adm.fill('#dn-nome', 'Venda Balcão');
-  await adm.fill('#dn-tel', '61955556666');
-  await adm.click('[data-acao="vender"]');
+  await adm.click('#dn-tel');
+  await adm.keyboard.type('55556666');
+  await adm.waitForSelector('#dn-acoes.pronto');
+  assert.equal(await adm.evaluate(() => document.activeElement.id), 'dlg-num');
+  await adm.keyboard.press('3');
   await adm.waitForSelector('#num-grade .num.ocupado[data-n="50"]');
   await a.waitForSelector('#grade .num.ocupado[data-n="50"]');
-  ok('ADM marcou o número 50 como vendido e o site atualizou na hora');
+  ok('depois dos 11 números do WhatsApp os botões piscam e o atalho 3 marcou o 50 como pago; o site atualizou na hora');
 
   // ADM libera o número 7 e ele volta a ficar verde para os visitantes
   adm.once('dialog', (d) => d.accept());

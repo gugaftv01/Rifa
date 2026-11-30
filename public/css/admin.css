@@ -199,3 +199,10 @@ section[data-painel="seguranca"] h3 { margin: 1.4rem 0 .6rem; }
 #dn-acoes .btn-sec kbd { background: rgba(30, 42, 90, .12); }
 .atalhos { margin: .6rem 0 0; text-align: right; font-size: .8rem; }
 #dlg-num:focus { outline: none; }
+
+/* Telefone completo: os três botões piscam de leve até você escolher 1, 2 ou 3 */
+@keyframes botao-respira { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .72; transform: scale(.97); } }
+#dn-acoes.pronto .btn { animation: botao-respira 1.4s ease-in-out infinite; }
+#dn-acoes.pronto .btn:nth-child(2) { animation-delay: .2s; }
+#dn-acoes.pronto .btn:nth-child(3) { animation-delay: .4s; }
+@media (prefers-reduced-motion: reduce) { #dn-acoes.pronto .btn { animation: none; } }

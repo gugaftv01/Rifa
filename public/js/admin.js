@@ -290,6 +290,15 @@ document.querySelector('[data-painel="numeros"] .segmentado').addEventListener('
   desenharNumeros();
 });
 
+// Terminou de digitar os 11 números do WhatsApp: sai do campo, libera os atalhos 1, 2 e 3
+// e os botões piscam de leve.
+$('dn-tel').addEventListener('input', () => {
+  if (soDigitos($('dn-tel').value).length !== 11) { $('dn-acoes').classList.remove('pronto'); return; }
+  $('dn-acoes').classList.add('pronto');
+  $('dlg-num').focus();
+  $('dn-atalhos').textContent = 'Pronto! Agora é só apertar 1, 2 ou 3 no teclado.';
+});
+
 // Atalhos de teclado na janela do número (fora dos campos de texto): 1, 2 e 3.
 $('dlg-num').addEventListener('keydown', (e) => {
   if (e.target.matches('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -428,6 +437,7 @@ function abrirNumero(rifaId, n) {
     else acoes.push('<button type="button" class="btn btn-verde" data-acao="vender" data-tecla="3"><kbd>3</kbd>Confirmar pagamento</button>');
   }
   $('dn-acoes').innerHTML = acoes.join('');
+  $('dn-acoes').classList.remove('pronto');
   $('dlg-num').showModal();
   // Número ocupado: foco na janela para os atalhos 1, 2 e 3 funcionarem; livre: foco no nome.
   if (res) $('dlg-num').focus(); else $('dn-nome').focus();
