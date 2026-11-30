@@ -381,24 +381,56 @@ function linkCobranca({ nome, telefone, numeros, rifaId }, cobrador, nivel) {
   return linkWhatsApp(telefone, textos[nivel].join('\n'));
 }
 // Botões "Cobrar como …": usam o próximo aviso (1, 2 ou 3) e, ao tocar, anotam o aviso nas reservas.
+// Botões "Cobrar como …": abrem uma janelinha perguntando qual aviso mandar
+// (1ª vez, 2ª vez ou 3ª e última vez), já sugerindo o próximo.
+const cobrancas = new Map();
 function botoesCobranca(dados, classe = 'btn btn-whats btn-peq') {
   if (!dados.telefone || !estado.cobradores.length) return '';
-  const nivel = Math.min(3, (dados.avisos || 0) + 1);
-  const rotulo = { 1: '1º aviso', 2: '2º aviso', 3: 'último aviso' }[nivel];
-  return estado.cobradores.filter((c) => c.nome && c.telefone).map((c) =>
-    `<a class="${classe}" href="${linkCobranca(dados, c, nivel)}" target="_blank" rel="noopener"
-      data-aviso="${nivel}" data-ids="${escapar(dados.ids.join(','))}" data-quem="${escapar(c.nome)}">Cobrar como ${escapar(c.nome)} · ${rotulo}</a>`).join('');
+  return estado.cobradores.filter((c) => c.nome && c.telefone).map((c) => {
+    const chave = `${dados.ids.join(',')}|${c.nome}`;
+    cobrancas.set(chave, { dados, cobrador: c });
+    return `<button type="button" class="${classe}" data-cobrar="${escapar(chave)}">Cobrar como ${escapar(c.nome)}</button>`;
+  }).join('');
 }
+
+const NOMES_AVISO = { 1: '1ª vez', 2: '2ª vez', 3: '3ª e última vez' };
+const RESUMO_AVISO = {
+  1: 'Lembrete carinhoso do pagamento',
+  2: 'Lembra de novo, com jeitinho',
+  3: 'Pergunta se a pessoa ainda quer ficar com os números',
+};
+let cobrancaAtual = null;
 document.addEventListener('click', (e) => {
-  const a = e.target.closest('a[data-aviso]');
-  if (!a) return;
-  const nivel = Number(a.dataset.aviso);
-  const batch = writeBatch(db);
-  a.dataset.ids.split(',').filter(Boolean).forEach((id) => batch.update(doc(db, 'reservas', id), {
-    avisos: nivel, ultimoAviso: serverTimestamp(), avisadoPor: a.dataset.quem,
-  }));
-  batch.commit().then(() => toast(`Aviso ${nivel} anotado ✔`)).catch((err) => toast('Não consegui anotar o aviso: ' + err.message, 'erro'));
+  const b = e.target.closest('[data-cobrar]');
+  if (!b) return;
+  const item = cobrancas.get(b.dataset.cobrar);
+  if (!item) return;
+  cobrancaAtual = item;
+  const { dados, cobrador } = item;
+  const ja = dados.avisos || 0;
+  const sugerido = Math.min(3, ja + 1);
+  $('av-titulo').textContent = `Cobrar ${nomeCurto(dados.nome)} como ${cobrador.nome}`;
+  $('av-status').textContent = ja ? `Já foi avisado ${ja === 1 ? '1 vez' : `${ja} vezes`}. Sugestão: ${NOMES_AVISO[sugerido]}.` : 'Ainda não foi avisado. Sugestão: 1ª vez.';
+  $('av-opcoes').innerHTML = [1, 2, 3].map((n) => `
+    <a class="av-opcao ${n === sugerido ? 'sugerido' : ''} ${n <= ja ? 'feito' : ''}" href="${linkCobranca(dados, cobrador, n)}" target="_blank" rel="noopener" data-nivel="${n}">
+      <strong>${n <= ja ? '✓ ' : ''}${NOMES_AVISO[n]}${n === sugerido ? ' <em>sugerido</em>' : ''}</strong>
+      <span>${RESUMO_AVISO[n]}</span>
+    </a>`).join('');
+  $('dlg-aviso').showModal();
 });
+$('av-opcoes').addEventListener('click', (e) => {
+  const a = e.target.closest('[data-nivel]');
+  if (!a || !cobrancaAtual) return;
+  const { dados, cobrador } = cobrancaAtual;
+  const nivel = Math.max(Number(a.dataset.nivel), dados.avisos || 0);
+  const batch = writeBatch(db);
+  dados.ids.forEach((id) => batch.update(doc(db, 'reservas', id), {
+    avisos: nivel, ultimoAviso: serverTimestamp(), avisadoPor: cobrador.nome,
+  }));
+  batch.commit().then(() => toast(`${NOMES_AVISO[a.dataset.nivel]} anotado ✔`)).catch((err) => toast('Não consegui anotar o aviso: ' + err.message, 'erro'));
+  $('dlg-aviso').close();
+});
+$('av-fechar').addEventListener('click', () => $('dlg-aviso').close());
 const avisosDe = (itens) => Math.max(0, ...itens.map((x) => Number(x.avisos) || 0));
 
 function desenharCobradores() {

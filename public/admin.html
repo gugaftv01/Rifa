@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Painel ADM</title>
   <meta name="theme-color" content="#1e2a5a">
-  <link rel="stylesheet" href="/css/style.css?v=39">
-  <link rel="stylesheet" href="/css/admin.css?v=39">
+  <link rel="stylesheet" href="/css/style.css?v=40">
+  <link rel="stylesheet" href="/css/admin.css?v=40">
 </head>
 <body class="adm">
   <!-- Login -->
@@ -224,6 +224,14 @@
   </dialog>
 
   <!-- Criar/editar rifa -->
+  <!-- Qual aviso de cobrança mandar -->
+  <dialog id="dlg-aviso" class="dialogo">
+    <h2 id="av-titulo">Cobrar</h2>
+    <p class="dica" id="av-status"></p>
+    <div class="av-opcoes" id="av-opcoes"></div>
+    <div class="dlg-acoes"><button type="button" class="btn btn-sec" id="av-fechar">Cancelar</button></div>
+  </dialog>
+
   <dialog id="dlg-rifa" class="dialogo dialogo-largo">
     <form id="form-rifa" method="dialog" class="form-grade">
       <h2 class="larga" id="dr-titulo">Rifa</h2>
@@ -255,6 +263,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="/js/admin.js?v=39"></script>
+  <script type="module" src="/js/admin.js?v=40"></script>
 </body>
 </html>

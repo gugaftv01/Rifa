@@ -211,37 +211,41 @@ try {
   await adm.click('#form-cobradores button[type=submit]');
   await adm.click('[data-secao="numeros"]');
   await adm.click('#num-grade .num[data-n="10"]');
-  await adm.waitForFunction(() => document.querySelectorAll('#dn-cobrar a').length === 2);
-  const cobrancas = await adm.$$eval('#dn-cobrar a', (as) => as.map((x) => [x.textContent, decodeURIComponent(x.href)]));
-  assert.match(cobrancas[0][0], /Cobrar como Guga/);
-  assert.match(cobrancas[1][0], /Cobrar como Marcela/);
-  assert.match(cobrancas[0][1], /^https:\/\/wa\.me\/5561911112222\?text=Oiii Pessoa, tudo bem\?/);
-  assert.match(cobrancas[0][1], /Aqui é o Guga, da Chá Rifa de Casa Nova da Marcela e do Guga/);
-  assert.match(cobrancas[1][1], /Aqui é a Marcela/);
-  assert.match(cobrancas[1][1], /no meu privado 👇/);
-  await adm.screenshot({ path: `${SHOTS}/adm-cobrar.png` });
-  // Avisos: cada cobrança enviada anota 1, 2, 3 em cima do número
-  await adm.evaluate(() => document.addEventListener('click', (e) => { if (e.target.closest('a[data-aviso]')) e.preventDefault(); }, true));
-  const avisar = async () => {
-    await adm.evaluate(() => document.querySelector('#dn-cobrar a').click());
-    await adm.keyboard.press('Escape');
+  await adm.waitForFunction(() => document.querySelectorAll('#dn-cobrar [data-cobrar]').length === 2);
+  const botoes = await adm.$$eval('#dn-cobrar [data-cobrar]', (bs) => bs.map((x) => x.textContent));
+  assert.deepEqual(botoes, ['Cobrar como Guga', 'Cobrar como Marcela']);
+  await adm.evaluate(() => document.addEventListener('click', (e) => { if (e.target.closest('a[data-nivel]')) e.preventDefault(); }, true));
+  // Escolher o aviso: a janelinha sugere o próximo (1ª, 2ª, 3ª e última vez)
+  const fecharJanelas = () => adm.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+  const escolher = async (quem, nivel, sugerido) => {
+    await fecharJanelas();
+    await adm.click('#num-grade .num[data-n="10"]');
+    await adm.click(`#dn-cobrar [data-cobrar$="|${quem}"]`);
+    await adm.waitForSelector('#dlg-aviso[open]');
+    assert.equal(await adm.getAttribute('#av-opcoes .sugerido', 'data-nivel'), String(sugerido));
+    const href = decodeURIComponent(await adm.getAttribute(`#av-opcoes [data-nivel="${nivel}"]`, 'href'));
+    await adm.click(`#av-opcoes [data-nivel="${nivel}"]`);
+    await fecharJanelas();
+    return href;
   };
-  assert.match(cobrancas[0][0], /1º aviso/);
-  await avisar();
+  let msg = await escolher('Guga', 1, 1);
+  assert.match(msg, /^https:\/\/wa\.me\/5561911112222\?text=Oiii Pessoa, tudo bem\?/);
+  assert.match(msg, /Aqui é o Guga, da Chá Rifa de Casa Nova da Marcela e do Guga/);
   await adm.waitForFunction(() => document.querySelector('#num-grade .num[data-n="10"] .selo-aviso')?.textContent === '1');
-  await adm.click('#num-grade .num[data-n="10"]');
-  await adm.waitForFunction(() => /2º aviso/.test(document.querySelector('#dn-cobrar a').textContent)
-    && /de novo/.test(decodeURIComponent(document.querySelector('#dn-cobrar a').href)));
-  await avisar();
+  msg = await escolher('Marcela', 2, 2);
+  assert.match(msg, /Aqui é a Marcela de novo/);
+  assert.match(msg, /no meu privado 👇/);
   await adm.waitForFunction(() => document.querySelector('#num-grade .num[data-n="10"] .selo-aviso')?.textContent === '2');
   await adm.click('#num-grade .num[data-n="10"]');
-  await adm.waitForFunction(() => /último aviso/.test(document.querySelector('#dn-cobrar a').textContent)
-    && /ainda quer ficar com ele/.test(decodeURIComponent(document.querySelector('#dn-cobrar a').href)));
-  await avisar();
+  await adm.click('#dn-cobrar [data-cobrar$="|Guga"]');
+  await adm.waitForSelector('#dlg-aviso[open]');
+  await adm.screenshot({ path: `${SHOTS}/adm-escolher-aviso.png` });
+  msg = await escolher('Guga', 3, 3);
+  assert.match(msg, /ainda quer ficar com ele/);
   await adm.waitForFunction(() => document.querySelector('#num-grade .num[data-n="10"] .selo-aviso')?.textContent === '3');
   await adm.screenshot({ path: `${SHOTS}/adm-avisos.png` });
-  ok('cada cobrança anota o aviso (1, 2, 3) em cima do número; 2º e último aviso têm mensagens próprias');
-  ok('aba Números mostra quantos reservados, pagos e disponíveis; número reservado tem "Cobrar como Guga/Marcela"');
+  await fecharJanelas();
+  ok('Cobrar abre a escolha 1ª / 2ª / 3ª e última vez com sugestão; o selo 1, 2, 3 aparece em cima do número');
 
   // No site, depois de reservar, aparecem os botões "Enviar para o Guga / a Marcela"
   await a.click('#cartelas [data-rifa="rifa-1"]');
