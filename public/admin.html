@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Painel ADM</title>
   <meta name="theme-color" content="#1e2a5a">
-  <link rel="stylesheet" href="/css/style.css?v=53">
-  <link rel="stylesheet" href="/css/admin.css?v=53">
-  <link rel="modulepreload" href="/js/admin.js?v=53">
+  <link rel="stylesheet" href="/css/style.css?v=54">
+  <link rel="stylesheet" href="/css/admin.css?v=54">
+  <link rel="modulepreload" href="/js/admin.js?v=54">
   <link rel="modulepreload" href="/js/firebase.js">
   <link rel="modulepreload" href="/js/util.js">
   <link rel="modulepreload" href="/vendor/firebase/13.4.0/firebase-app.js">
@@ -25,7 +25,10 @@
         <input id="login-email" type="email" autocomplete="username" required>
       </label>
       <label>Senha
-        <input id="login-senha" type="password" autocomplete="current-password" required>
+        <span class="campo-senha">
+          <input id="login-senha" type="password" autocomplete="current-password" required>
+          <button type="button" class="ver-senha" data-ver="login-senha" aria-label="Mostrar senha" aria-pressed="false">👁</button>
+        </span>
       </label>
       <p class="erro" id="login-erro" role="alert"></p>
       <button class="btn btn-grande" id="btn-entrar" type="submit">Entrar</button>
@@ -194,8 +197,8 @@
         <h2>Conta</h2>
         <p>Conectado como <strong id="conta-email"></strong></p>
         <form id="form-senha" class="form-grade estreita">
-          <label class="larga">Senha atual <input type="password" id="senha-atual" autocomplete="current-password" required></label>
-          <label class="larga">Nova senha (mínimo 8 caracteres, com letra minúscula e número) <input type="password" id="senha-nova" autocomplete="new-password" minlength="8" required></label>
+          <label class="larga">Senha atual <span class="campo-senha"><input type="password" id="senha-atual" autocomplete="current-password" required><button type="button" class="ver-senha" data-ver="senha-atual" aria-label="Mostrar senha" aria-pressed="false">👁</button></span></label>
+          <label class="larga">Nova senha (mínimo 8 caracteres, com letra minúscula e número) <span class="campo-senha"><input type="password" id="senha-nova" autocomplete="new-password" minlength="8" required><button type="button" class="ver-senha" data-ver="senha-nova" aria-label="Mostrar senha" aria-pressed="false">👁</button></span></label>
           <p class="erro larga" id="senha-erro" role="alert"></p>
           <div class="larga"><button class="btn" type="submit">Alterar senha</button></div>
         </form>
@@ -275,6 +278,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="/js/admin.js?v=53"></script>
+  <script type="module" src="/js/admin.js?v=54"></script>
 </body>
 </html>

@@ -257,3 +257,14 @@ section[data-painel="seguranca"] h3 { margin: 1.4rem 0 .6rem; }
 .dialogo-pessoa { width: min(480px, calc(100vw - 32px)); }
 .dialogo-pessoa .pedido { box-shadow: none; }
 .dialogo-pessoa .pedido-acoes .btn-verde[data-pagar] { width: 100%; min-height: 48px; font-size: 1rem; }
+
+/* Mostrar/ocultar senha */
+.campo-senha { position: relative; display: block; }
+.campo-senha input { width: 100%; padding-right: 2.6rem; }
+.ver-senha {
+  position: absolute; right: .3rem; top: 50%; transform: translateY(-50%);
+  border: 0; background: transparent; cursor: pointer; font-size: 1.1rem;
+  padding: .3rem .4rem; line-height: 1; opacity: .55; border-radius: 6px;
+}
+.ver-senha:hover { opacity: 1; }
+.ver-senha[aria-pressed="true"] { opacity: 1; }

@@ -1081,3 +1081,17 @@ $('btn-backup').addEventListener('click', async (e) => {
     toast('Backup baixado!');
   } catch (err) { toast('Erro no backup: ' + err.message, 'erro'); } finally { btn.disabled = false; }
 });
+
+// Botão de "olhinho": mostra ou oculta a senha enquanto digita.
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.ver-senha');
+  if (!b) return;
+  const campo = document.getElementById(b.dataset.ver);
+  if (!campo) return;
+  const mostrar = campo.type === 'password';
+  campo.type = mostrar ? 'text' : 'password';
+  b.textContent = mostrar ? '🙈' : '👁';
+  b.setAttribute('aria-pressed', mostrar);
+  b.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+  campo.focus();
+});
