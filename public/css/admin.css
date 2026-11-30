@@ -219,3 +219,13 @@ section[data-painel="seguranca"] h3 { margin: 1.4rem 0 .6rem; }
 .artigo-nome { display: flex; gap: 6px; align-items: center; margin-top: .3rem; }
 .artigo-nome select { min-height: 46px; padding: 0 .6rem; border: 1px solid var(--borda); border-radius: 12px; font: inherit; background: #fff; }
 .form-grade .artigo-nome input { margin-top: 0; }
+
+/* Selo de avisos (1, 2, 3) em cima do número reservado */
+.adm .num { position: relative; }
+.selo-aviso {
+  position: absolute; top: -7px; right: -7px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px;
+  border-radius: 999px; background: #1e2a5a; color: #fff; font: 800 .72rem / 1 system-ui, sans-serif; font-style: normal;
+  box-shadow: 0 0 0 2px #fff;
+}
+.aviso-info { display: inline-block; margin-top: 4px; font-size: .85rem; color: #1e2a5a; font-weight: 700; }
+.mini-aviso { font-style: normal; font-size: .75rem; color: #1e2a5a; }

@@ -317,7 +317,7 @@ $('dlg-num').addEventListener('keydown', (e) => {
 function desenharNomesLado(r) {
   const grupos = pedidos().filter((g) => g.rifaId === r.id);
   const linha = (g, itens) => `<li><button type="button" data-abrir="${escapar(g.rifaId)}" data-n="${itens[0].numero}">
-      <strong>${escapar(g.nome)}</strong><span>${itens.map((x) => x.numero).join(', ')}</span></button></li>`;
+      <strong>${escapar(g.nome)}${itens[0].status !== 'vendido' && avisosDe(itens) ? ` <em class="mini-aviso">📣${avisosDe(itens)}</em>` : ''}</strong><span>${itens.map((x) => x.numero).join(', ')}</span></button></li>`;
   const res = grupos.filter((g) => g.pendentes.length).map((g) => linha(g, g.pendentes));
   const pag = grupos.map((g) => [g, g.itens.filter((x) => x.status === 'vendido')]).filter(([, it]) => it.length).map(([g, it]) => linha(g, it));
   $('nl-reservados').innerHTML = res.join('') || '<li class="vazio-lado">Ninguém reservado</li>';
@@ -333,30 +333,73 @@ document.querySelector('.nomes-lado').addEventListener('click', (e) => {
 /* ---------- Cobrança pelo WhatsApp (Guga / Marcela) ---------- */
 const nomeCurto = (n) => (n || '').trim().split(/\s+/)[0].toLowerCase().replace(/^./, (c) => c.toUpperCase());
 const juntarE = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : String(l[0]));
-function linkCobranca({ nome, telefone, numeros, rifaId }, cobrador) {
+// 3 avisos de cobrança: 1º lembrete, 2º lembrete e último aviso (pergunta se a pessoa ainda quer).
+function linkCobranca({ nome, telefone, numeros, rifaId }, cobrador, nivel) {
   const r = rifaPorId(rifaId);
   const total = brl(numeros.length * (Number(r?.preco) || 0));
-  const nums = numeros.length === 1 ? `o número ${numeros[0]}` : `os números ${juntarE(numeros)}`;
+  const varios = numeros.length > 1;
+  const nums = varios ? `os números ${juntarE(numeros)}` : `o número ${numeros[0]}`;
   const pix = estado.config.pix ? ` e a chave Pix é ${estado.config.pix}` : '';
   const quem = `${cobrador.artigo ? `${cobrador.artigo} ` : ''}${cobrador.nome}`;
-  const texto = [
-    `Oiii ${nomeCurto(nome)}, tudo bem? 😊`,
-    `Aqui é ${quem}, da ${estado.config.titulo || 'Chá Rifa de Casa Nova'} da Marcela e do Guga 🏡`,
-    '',
-    `Passando com carinho só pra lembrar que você reservou ${nums} e o pagamento ainda está pendentezinho por aqui 💛`,
-    `Deu ${total}${pix}.`,
-    '',
-    'Quando fizer, me manda o comprovante aqui no meu privado 👇',
-    '',
-    'Muito obrigado por fazer parte desse sonho com a gente! Cada número é um tijolinho do nosso novo lar 🧱❤️ Que Deus continue sempre te abençoando! 🙏✨',
-  ].join('\n');
-  return linkWhatsApp(telefone, texto);
+  const rifa = `da ${estado.config.titulo || 'Chá Rifa de Casa Nova'} da Marcela e do Guga 🏡`;
+  const despedida = 'Que Deus continue sempre te abençoando! 🙏✨';
+  const textos = {
+    1: [
+      `Oiii ${nomeCurto(nome)}, tudo bem? 😊`,
+      `Aqui é ${quem}, ${rifa}`,
+      '',
+      `Passando com carinho só pra lembrar que você reservou ${nums} e o pagamento ainda está pendentezinho por aqui 💛`,
+      `Deu ${total}${pix}.`,
+      '',
+      'Quando fizer, me manda o comprovante aqui no meu privado 👇',
+      '',
+      `Muito obrigado por fazer parte desse sonho com a gente! Cada número é um tijolinho do nosso novo lar 🧱❤️ ${despedida}`,
+    ],
+    2: [
+      `Oiii ${nomeCurto(nome)}, tudo bem? 😊`,
+      `Aqui é ${quem} de novo, ${rifa}`,
+      '',
+      `Só passando mais uma vezinha pra lembrar ${varios ? 'dos seus números' : 'do seu número'} ${juntarE(numeros)} 💛 Ainda não encontramos o pagamento por aqui.`,
+      `Deu ${total}${pix}.`,
+      '',
+      'Se já fez, me manda o comprovante aqui no meu privado 👇 que eu confirmo rapidinho!',
+      '',
+      `Obrigado pelo carinho de sempre! ${despedida}`,
+    ],
+    3: [
+      `Oiii ${nomeCurto(nome)}, tudo bem? 😊`,
+      `Aqui é ${quem}, ${rifa}`,
+      '',
+      `Esse é o nosso último lembrete sobre ${nums} 💛 Você ainda quer ficar com ${varios ? 'eles' : 'ele'}? 🤔`,
+      '',
+      `Se quiser, é só fazer o Pix de ${total}${pix} e me mandar o comprovante aqui no meu privado 👇`,
+      `Se não puder agora, sem problema nenhum! É só me avisar que eu libero ${varios ? 'os números' : 'o número'} pra outra pessoa, tá bom? 😉`,
+      '',
+      `Muito obrigado de coração! ${despedida}`,
+    ],
+  };
+  return linkWhatsApp(telefone, textos[nivel].join('\n'));
 }
+// Botões "Cobrar como …": usam o próximo aviso (1, 2 ou 3) e, ao tocar, anotam o aviso nas reservas.
 function botoesCobranca(dados, classe = 'btn btn-whats btn-peq') {
   if (!dados.telefone || !estado.cobradores.length) return '';
+  const nivel = Math.min(3, (dados.avisos || 0) + 1);
+  const rotulo = { 1: '1º aviso', 2: '2º aviso', 3: 'último aviso' }[nivel];
   return estado.cobradores.filter((c) => c.nome && c.telefone).map((c) =>
-    `<a class="${classe}" href="${linkCobranca(dados, c)}" target="_blank" rel="noopener">Cobrar como ${escapar(c.nome)}</a>`).join('');
+    `<a class="${classe}" href="${linkCobranca(dados, c, nivel)}" target="_blank" rel="noopener"
+      data-aviso="${nivel}" data-ids="${escapar(dados.ids.join(','))}" data-quem="${escapar(c.nome)}">Cobrar como ${escapar(c.nome)} · ${rotulo}</a>`).join('');
 }
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-aviso]');
+  if (!a) return;
+  const nivel = Number(a.dataset.aviso);
+  const batch = writeBatch(db);
+  a.dataset.ids.split(',').filter(Boolean).forEach((id) => batch.update(doc(db, 'reservas', id), {
+    avisos: nivel, ultimoAviso: serverTimestamp(), avisadoPor: a.dataset.quem,
+  }));
+  batch.commit().then(() => toast(`Aviso ${nivel} anotado ✔`)).catch((err) => toast('Não consegui anotar o aviso: ' + err.message, 'erro'));
+});
+const avisosDe = (itens) => Math.max(0, ...itens.map((x) => Number(x.avisos) || 0));
 
 function desenharCobradores() {
   const f = $('form-cobradores');
@@ -392,7 +435,8 @@ function desenharNumeros() {
     if (estado.numFiltro !== 'todos' && estado.numFiltro !== st) continue;
     const classe = st === 'vendido' ? 'ocupado' : st === 'reservado' ? 'reservado' : lote.nums.has(n) ? 'sel' : 'livre';
     const titulo = res ? `${res.nome} · ${formatarTelefone(res.telefone)}` : 'Disponível';
-    partes.push(`<button type="button" class="num ${classe}" data-n="${n}" title="${escapar(titulo)}">${n}</button>`);
+    const selo = st === 'reservado' && res.avisos ? `<i class="selo-aviso" title="Avisado ${res.avisos}×">${res.avisos}</i>` : '';
+    partes.push(`<button type="button" class="num ${classe}" data-n="${n}" title="${escapar(titulo)}">${n}${selo}</button>`);
   }
   $('num-grade').innerHTML = partes.join('') || '<p class="vazio">Nenhum número neste filtro.</p>';
   desenharNomesLado(r);
@@ -498,7 +542,9 @@ function abrirNumero(rifaId, n) {
   } else {
     const st = res.status === 'vendido' ? 'Vendido (pago)' : 'Reservado (aguardando pagamento)';
     const data = res.criadoEm?.toDate ? res.criadoEm.toDate().toLocaleString('pt-BR') : '';
-    $('dn-info').innerHTML = `<strong>${st}</strong><br>${escapar(res.nome)} · ${escapar(formatarTelefone(res.telefone))}${data ? `<br><small>${data}</small>` : ''}`;
+    const aviso = res.status !== 'vendido' && res.avisos
+      ? `<br><span class="aviso-info">📣 Avisado ${res.avisos}× ${res.avisadoPor ? `· último por ${escapar(res.avisadoPor)}` : ''}${res.ultimoAviso?.toDate ? ` em ${res.ultimoAviso.toDate().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</span>` : '';
+    $('dn-info').innerHTML = `<strong>${st}</strong><br>${escapar(res.nome)} · ${escapar(formatarTelefone(res.telefone))}${data ? `<br><small>${data}</small>` : ''}${aviso}`;
     acoes.push('<button type="button" class="btn btn-perigo" data-acao="liberar" data-tecla="1"><kbd>1</kbd>Liberar número</button>');
     acoes.push('<button type="button" class="btn btn-sec" data-acao="salvar" data-tecla="2"><kbd>2</kbd>Salvar dados</button>');
     if (res.status === 'vendido') acoes.push('<button type="button" class="btn btn-laranja" data-acao="desfazer" data-tecla="3"><kbd>3</kbd>Voltar p/ reservado</button>');
@@ -508,10 +554,14 @@ function abrirNumero(rifaId, n) {
   $('dn-acoes').classList.remove('pronto');
   // Número reservado: botões para cobrar a pessoa (todos os números reservados dela nesta rifa).
   const cobrarHtml = res && res.status !== 'vendido'
-    ? botoesCobranca({
-      nome: res.nome, telefone: res.telefone, rifaId,
-      numeros: estado.reservas.filter((x) => x.rifaId === rifaId && x.status !== 'vendido' && x.telefone === res.telefone).map((x) => x.numero).sort((a, b) => a - b),
-    }) : '';
+    ? (() => {
+      const itens = estado.reservas.filter((x) => x.rifaId === rifaId && x.status !== 'vendido' && x.telefone === res.telefone)
+        .sort((a, b) => a.numero - b.numero);
+      return botoesCobranca({
+        nome: res.nome, telefone: res.telefone, rifaId,
+        numeros: itens.map((x) => x.numero), ids: itens.map((x) => x.id), avisos: avisosDe(itens),
+      });
+    })() : '';
   $('dn-cobrar').innerHTML = cobrarHtml ? `<span>Cobrar pelo WhatsApp:</span>${cobrarHtml}` : '';
   $('dn-cobrar').hidden = !cobrarHtml;
   $('dlg-num').showModal();
@@ -625,7 +675,10 @@ function cartaoPedido(g) {
     const etiqueta = { pago: 'Pago', pendente: 'Aguardando pagamento', parcial: 'Pago em parte' }[g.situacao];
     const quando = g.data ? new Date(g.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
     const valorPendente = g.pendentes.length * preco;
-    const cobrar = g.situacao !== 'pago' ? botoesCobranca({ nome: g.nome, telefone: g.telefone, rifaId: g.rifaId, numeros: g.pendentes.map((x) => x.numero) }) : '';
+    const cobrar = g.situacao !== 'pago' ? botoesCobranca({
+      nome: g.nome, telefone: g.telefone, rifaId: g.rifaId,
+      numeros: g.pendentes.map((x) => x.numero), ids: g.pendentes.map((x) => x.id), avisos: avisosDe(g.pendentes),
+    }) : '';
     const agradecer = linkWhatsApp(g.telefone, `Olá ${g.nome}! Recebemos seu pagamento 🎉\nSeus números na *Cartela ${pos}*: *${nums}*.\nMuito obrigado e boa sorte! 🍀🏡`);
     return `<article class="pedido ${g.situacao}">
       <div class="pedido-topo">

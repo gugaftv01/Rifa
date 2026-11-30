@@ -220,7 +220,27 @@ try {
   assert.match(cobrancas[1][1], /Aqui é a Marcela/);
   assert.match(cobrancas[1][1], /no meu privado 👇/);
   await adm.screenshot({ path: `${SHOTS}/adm-cobrar.png` });
-  await adm.keyboard.press('Escape');
+  // Avisos: cada cobrança enviada anota 1, 2, 3 em cima do número
+  await adm.evaluate(() => document.addEventListener('click', (e) => { if (e.target.closest('a[data-aviso]')) e.preventDefault(); }, true));
+  const avisar = async () => {
+    await adm.evaluate(() => document.querySelector('#dn-cobrar a').click());
+    await adm.keyboard.press('Escape');
+  };
+  assert.match(cobrancas[0][0], /1º aviso/);
+  await avisar();
+  await adm.waitForFunction(() => document.querySelector('#num-grade .num[data-n="10"] .selo-aviso')?.textContent === '1');
+  await adm.click('#num-grade .num[data-n="10"]');
+  await adm.waitForFunction(() => /2º aviso/.test(document.querySelector('#dn-cobrar a').textContent)
+    && /de novo/.test(decodeURIComponent(document.querySelector('#dn-cobrar a').href)));
+  await avisar();
+  await adm.waitForFunction(() => document.querySelector('#num-grade .num[data-n="10"] .selo-aviso')?.textContent === '2');
+  await adm.click('#num-grade .num[data-n="10"]');
+  await adm.waitForFunction(() => /último aviso/.test(document.querySelector('#dn-cobrar a').textContent)
+    && /ainda quer ficar com ele/.test(decodeURIComponent(document.querySelector('#dn-cobrar a').href)));
+  await avisar();
+  await adm.waitForFunction(() => document.querySelector('#num-grade .num[data-n="10"] .selo-aviso')?.textContent === '3');
+  await adm.screenshot({ path: `${SHOTS}/adm-avisos.png` });
+  ok('cada cobrança anota o aviso (1, 2, 3) em cima do número; 2º e último aviso têm mensagens próprias');
   ok('aba Números mostra quantos reservados, pagos e disponíveis; número reservado tem "Cobrar como Guga/Marcela"');
 
   // No site, depois de reservar, aparecem os botões "Enviar para o Guga / a Marcela"
