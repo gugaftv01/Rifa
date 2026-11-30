@@ -8,6 +8,7 @@ import {
 } from './util.js';
 
 const MAX_SELECAO = 30;
+window.__appAssumiu = true; // a partir daqui o app.js cuida da cartela (o rapido.js não redesenha mais)
 const $ = (id) => document.getElementById(id);
 
 const estado = {
@@ -121,6 +122,14 @@ function selecionarRifa(id, mexerUrl, semPerguntar = false) {
   estado.selecionados.clear();
   estado.ocupados = new Set();
   estado.numerosCarregados = false;
+  // O carregador rápido (rapido.js) já trouxe os vendidos desta cartela: usa enquanto o tempo real conecta.
+  if (window.__rapido?.rifaId === id) {
+    estado.ocupados = new Set(window.__rapido.ocupados);
+    estado.numerosCarregados = true;
+    // Corações tocados antes do site terminar de carregar continuam escolhidos.
+    (window.__rapidoSel || []).filter((n) => !estado.ocupados.has(n)).forEach((n) => estado.selecionados.add(n));
+    window.__rapidoSel = [];
+  }
   if (mexerUrl) history.replaceState(null, '', `#${id}`);
   if (estado.pararNumeros) estado.pararNumeros();
   estado.pararNumeros = onSnapshot(collection(db, 'rifas', id, 'numeros'), { includeMetadataChanges: true }, (snap) => {

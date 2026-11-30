@@ -84,6 +84,23 @@ try {
   assert.equal(await intro.locator('#grade .num.meu').count(), 1);
   ok('abertura animada (3,5 s) aparece e some sozinha, liberando o site');
 
+  // Carregador rápido: desenha os corações antes da biblioteca grande e entrega os toques ao app
+  {
+    const r = await (await novoContexto(devices['iPhone 13'])).newPage();
+    let liberar;
+    const segurar = new Promise((ok) => { liberar = ok; });
+    await r.route('**/vendor/firebase/13.4.0/firebase-firestore.js', async (route) => { await segurar; await route.continue(); });
+    await r.goto(`${BASE}/?emulador`, { waitUntil: 'commit' });
+    await r.waitForFunction(() => window.__rapido && document.querySelectorAll('#grade .num').length === 100 && !window.__appAssumiu);
+    await r.click('#grade .num[data-n="3"]');
+    liberar();
+    await r.waitForFunction(() => window.__appAssumiu === true, null, { timeout: 15000 });
+    await r.waitForSelector('#carrinho:not([hidden])');
+    assert.equal(await r.locator('#grade .num.meu[data-n="3"]').count(), 1);
+    ok('números aparecem antes da biblioteca grande carregar, e o toque nesse meio-tempo é mantido');
+    await r.close();
+  }
+
   // 2) Visitante seleciona números verdes e reserva
   await a.click('#grade .num[data-n="5"]');
   await a.click('#grade .num[data-n="7"]');
