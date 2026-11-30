@@ -358,9 +358,10 @@ $('pessoa-conteudo').addEventListener('click', (e) => {
 });
 $('pessoa-fechar').addEventListener('click', () => $('dlg-pessoa').close());
 
-/* ---------- Agradecer quem pagou (com o link do site mostrando os números da pessoa) ---------- */
-function linkSiteDaPessoa(rifaId, numeros) {
-  return `${location.origin}/#${rifaId}`;
+/* ---------- Agradecer quem pagou (com o link do site oficial) ---------- */
+const SITE_OFICIAL = 'https://charifa.guga-sites.com.br';
+function linkSiteDaPessoa(rifaId) {
+  return `${SITE_OFICIAL}/#${rifaId}`;
 }
 function linkAgradecer({ nome, telefone, numeros, rifaId }, cobrador) {
   const quem = `${cobrador.artigo ? `${cobrador.artigo} ` : ''}${cobrador.nome}`;
@@ -369,13 +370,18 @@ function linkAgradecer({ nome, telefone, numeros, rifaId }, cobrador) {
     `Oiii ${nomeCurto(nome)}, tudo bem? 😊`,
     `Aqui é ${quem}, da ${estado.config.titulo || 'Chá Rifa de Casa Nova'} da Marcela e do Guga 🏡`,
     '',
-    'Recebemos o seu pagamento! 🎉 Muito, muito obrigado de coração! 💛',
-    `${varios ? 'Seus números confirmados' : 'Seu número confirmado'}: ${juntarE(numeros)} ✅`,
+    'Passando pra te dar uma notícia boa: seu Pix chegou direitinho! 🎉',
+    `${varios ? 'Seus números estão confirmados' : 'Seu número está confirmado'}: ${juntarE(numeros)} ✅`,
     '',
-    `Quando quiser acompanhar a rifa, é só abrir o link 👇`,
-    linkSiteDaPessoa(rifaId, numeros),
+    'Sabe aquela casinha que a gente tanto sonhou? Agora ela tem um pedacinho seu também 🧱❤️',
+    'Cada tijolinho, cada cantinho, vai ter um pouco do carinho de quem esteve com a gente nesse começo. E você é uma dessas pessoas especiais! 🥹',
     '',
-    'Cada número é um tijolinho do nosso novo lar 🧱❤️ Que Deus continue sempre te abençoando! 🙏✨',
+    `Muito, muito obrigado de coração por ${varios ? 'esses números' : 'esse número'} e por fazer parte da nossa história 💛`,
+    '',
+    'Pra acompanhar a rifa e torcer com a gente, é só abrir o site 👇',
+    linkSiteDaPessoa(rifaId),
+    '',
+    'Boa sorte no sorteio! 🍀 E que Deus continue sempre te abençoando! 🙏✨',
   ].join('\n');
   return linkWhatsApp(telefone, texto);
 }

@@ -269,8 +269,8 @@ try {
   await adm.waitForSelector('#dlg-pessoa[open] a[data-agradecer]');
   const agradecimentos = await adm.$$eval('#dlg-pessoa a[data-agradecer]', (as) => as.map((x) => [x.textContent, decodeURIComponent(x.href)]));
   assert.deepEqual(agradecimentos.map((x) => x[0].trim()), ['💚 Agradecer como Guga', '💚 Agradecer como Marcela']);
-  assert.match(agradecimentos[0][1], /Recebemos o seu pagamento/);
-  assert.match(agradecimentos[0][1], /http:\/\/127\.0\.0\.1:5000\/#rifa-1/);
+  assert.match(agradecimentos[0][1], /seu Pix chegou direitinho/);
+  assert.match(agradecimentos[0][1], /https:\/\/charifa\.guga-sites\.com\.br\/#rifa-1/);
   await adm.screenshot({ path: `${SHOTS}/adm-ficha-pessoa.png` });
   await adm.click('#pessoa-fechar');
   await adm.waitForFunction(() => document.querySelector('#nl-pagos').textContent.includes('Pessoa'));
