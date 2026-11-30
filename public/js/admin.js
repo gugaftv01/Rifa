@@ -348,7 +348,7 @@ function linkCobranca({ nome, telefone, numeros, rifaId }, cobrador) {
     '',
     'Quando fizer, me manda o comprovante aqui no meu privado 👇',
     '',
-    'Muito obrigado por fazer parte desse sonho com a gente! Cada número é um tijolinho do nosso novo lar 🧱❤️ Que a sorte esteja do seu lado! 🍀✨',
+    'Muito obrigado por fazer parte desse sonho com a gente! Cada número é um tijolinho do nosso novo lar 🧱❤️ Que Deus continue sempre te abençoando! 🙏✨',
   ].join('\n');
   return linkWhatsApp(telefone, texto);
 }
