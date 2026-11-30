@@ -367,21 +367,15 @@ function linkAgradecer({ nome, telefone, numeros, rifaId }, cobrador) {
   const quem = `${cobrador.artigo ? `${cobrador.artigo} ` : ''}${cobrador.nome}`;
   const varios = numeros.length > 1;
   const texto = [
-    `Oiii ${nomeCurto(nome)}, tudo bem? 😊`,
-    `Aqui é ${quem}, da ${estado.config.titulo || 'Chá Rifa de Casa Nova'} da Marcela e do Guga 🏡`,
+    `Eiii ${nomeCurto(nome)}! 🥰 Aqui é ${quem}.`,
     '',
-    'Passando pra te dar uma notícia boa: seu Pix chegou direitinho! 🎉',
-    `${varios ? 'Seus números estão confirmados' : 'Seu número está confirmado'}: ${juntarE(numeros)} ✅`,
+    `Seu Pix chegou! ${varios ? 'Seus números estão confirmados' : 'Seu número está confirmado'}: ${juntarE(numeros)} ✅`,
+    'Obrigado por colocar um tijolinho no nosso novo lar 🧱❤️',
     '',
-    'Sabe aquela casinha que a gente tanto sonhou? Agora ela tem um pedacinho seu também 🧱❤️',
-    'Cada tijolinho, cada cantinho, vai ter um pouco do carinho de quem esteve com a gente nesse começo. E você é uma dessas pessoas especiais! 🥹',
-    '',
-    `Muito, muito obrigado de coração por ${varios ? 'esses números' : 'esse número'} e por fazer parte da nossa história 💛`,
-    '',
-    'Pra acompanhar a rifa e torcer com a gente, é só abrir o site 👇',
+    `Acompanhe a rifa aqui 👇`,
     linkSiteDaPessoa(rifaId),
     '',
-    'Boa sorte no sorteio! 🍀 E que Deus continue sempre te abençoando! 🙏✨',
+    'Boa sorte! 🍀 Que Deus continue sempre te abençoando 🙏✨',
   ].join('\n');
   return linkWhatsApp(telefone, texto);
 }

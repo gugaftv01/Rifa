@@ -269,7 +269,7 @@ try {
   await adm.waitForSelector('#dlg-pessoa[open] a[data-agradecer]');
   const agradecimentos = await adm.$$eval('#dlg-pessoa a[data-agradecer]', (as) => as.map((x) => [x.textContent, decodeURIComponent(x.href)]));
   assert.deepEqual(agradecimentos.map((x) => x[0].trim()), ['💚 Agradecer como Guga', '💚 Agradecer como Marcela']);
-  assert.match(agradecimentos[0][1], /seu Pix chegou direitinho/);
+  assert.match(agradecimentos[0][1], /Seu Pix chegou!/);
   assert.match(agradecimentos[0][1], /https:\/\/charifa\.guga-sites\.com\.br\/#rifa-1/);
   await adm.screenshot({ path: `${SHOTS}/adm-ficha-pessoa.png` });
   await adm.click('#pessoa-fechar');
@@ -289,6 +289,7 @@ try {
   assert.deepEqual(envios.map((x) => x[0]), ['Enviar para o Guga', 'Enviar para a Marcela']);
   assert.match(envios[0][1], /^https:\/\/wa\.me\/5561911110000\?/);
   assert.match(envios[1][1], /^https:\/\/wa\.me\/5561922220000\?/);
+  assert.match(decodeURIComponent(envios[0][1]), /Valor: R\$\s10,00/);
   await a.screenshot({ path: `${SHOTS}/site-enviar-dois.png` });
   assert.doesNotMatch(await a.evaluate(() => document.querySelector('#toast')?.textContent || ''), /outra pessoa/);
   await a.click('#btn-fechar-ok');

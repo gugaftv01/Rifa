@@ -5,6 +5,7 @@ import {
 } from '/vendor/firebase/13.4.0/firebase-firestore.js';
 import {
   CONFIG_PADRAO, brl, faixa, soDigitos, formatarTelefone, campoTelefone, linkWhatsApp, escapar, toast,
+  pixComValor,
 } from './util.js';
 
 const MAX_SELECAO = 30;
@@ -253,15 +254,15 @@ $('grade').addEventListener('click', (e) => {
 });
 
 /* ---------- Pix ---------- */
-async function copiarPix() {
+async function copiarPix(codigo) {
   const { pix, pixCopiaECola } = estado.config;
   try {
-    await navigator.clipboard.writeText(pixCopiaECola || pix);
+    await navigator.clipboard.writeText(typeof codigo === 'string' ? codigo : (pixCopiaECola || pix));
     toast(pixCopiaECola ? 'Pix copia e cola copiado! Cole no app do banco.' : 'Chave Pix copiada!');
   }
   catch { toast('Não foi possível copiar. Selecione a chave manualmente.', 'aviso'); }
 }
-$('pix-btn').addEventListener('click', copiarPix);
+$('pix-btn').addEventListener('click', () => copiarPix());
 
 /* ---------- Barra de escolhidos ---------- */
 function desenharCarrinho() {
@@ -351,9 +352,9 @@ function mensagemWhatsApp({ c, ok, nome, total }) {
   const primeiroNome = nomeBonito(nome).split(' ')[0];
   const numeros = ok.length === 1 ? `o número ${ok[0]}` : `os números ${juntarComE(ok)}`;
   return [
-    `Oi! Tudo bem? 😊 Aqui é ${primeiroNome}.`,
-    `Acabei de reservar ${numeros} na ${c.titulo || 'rifa'} de vocês 🏡`,
-    `Deu ${total}. Já te mando o comprovante do Pix aqui 👇`,
+    `Olá! Aqui é ${primeiroNome} 👋`,
+    `Escolhi ${numeros} na ${c.titulo || 'rifa'} de vocês 🏡🍀`,
+    `Valor: ${total}. Segue o comprovante do Pix 👇`,
   ].join('\n');
 }
 
@@ -367,13 +368,14 @@ function mostrarResultado(r, ok, falhou, nome, telefone) {
     $('ok-instrucoes').textContent = '';
     $('ok-whats').innerHTML = '';
   } else {
-    const total = brl(ok.length * (Number(r.preco) || 0));
+    const valor = ok.length * (Number(r.preco) || 0);
+    const total = brl(valor);
     $('ok-titulo').textContent = 'Reserva feita! 🎉';
     $('ok-texto').innerHTML = `${escapar(nome)}, seus números na <strong>${pos}</strong>: <strong>${listaNumeros(ok)}</strong>. Total: <strong>${total}</strong>.`
       + (falhou.length ? `<br><span class="erro">Os números ${listaNumeros(falhou)} já tinham sido reservados por outra pessoa e não entraram.</span>` : '');
     $('ok-pix').hidden = !c.pix && !c.pixCopiaECola;
-    $('ok-pix-rotulo').textContent = c.pixCopiaECola ? 'Pix copia e cola (cole no app do banco)' : 'Chave Pix';
-    $('ok-pix-chave').textContent = c.pixCopiaECola || c.pix || '';
+    $('ok-pix-rotulo').textContent = c.pixCopiaECola ? `Pix copia e cola de ${total} (já vai com o valor)` : 'Chave Pix';
+    $('ok-pix-chave').textContent = c.pixCopiaECola ? pixComValor(c.pixCopiaECola, valor) : (c.pix || '');
     $('ok-instrucoes').textContent = c.instrucoes || '';
     // Um botão para cada pessoa (Guga e Marcela); sem a lista, usa o WhatsApp único da página.
     const texto = mensagemWhatsApp({ c, r, pos, ok, nome, telefone, total });
@@ -388,4 +390,4 @@ function mostrarResultado(r, ok, falhou, nome, telefone) {
 }
 
 $('btn-fechar-ok').addEventListener('click', () => $('dlg-ok').close());
-$('btn-copiar-pix').addEventListener('click', copiarPix);
+$('btn-copiar-pix').addEventListener('click', () => copiarPix($('ok-pix-chave').textContent));

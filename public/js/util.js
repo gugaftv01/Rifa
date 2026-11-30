@@ -132,3 +132,35 @@ export async function prepararImagem(arquivo, ladoMax = 1600, limiteBytes = 850_
   }
   throw new Error('Imagem grande demais, tente outra.');
 }
+
+/* ---------- Pix copia e cola com o valor já preenchido ----------
+   Recebe o código Pix (BR Code) e devolve o mesmo código com o valor (campo 54)
+   e o código de verificação (CRC) recalculados. Se o código não for válido, devolve como veio. */
+function crc16(txt) {
+  let crc = 0xffff;
+  for (let i = 0; i < txt.length; i++) {
+    crc ^= txt.charCodeAt(i) << 8;
+    for (let b = 0; b < 8; b++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+  }
+  return crc.toString(16).toUpperCase().padStart(4, '0');
+}
+export function pixComValor(codigo, valor) {
+  const txt = String(codigo || '').trim();
+  const v = Number(valor);
+  if (!txt.startsWith('000201') || !(v > 0)) return txt;
+  const campos = [];
+  let i = 0;
+  while (i < txt.length) {
+    const id = txt.slice(i, i + 2);
+    const tam = Number(txt.slice(i + 2, i + 4));
+    if (!/^\d\d$/.test(id) || !Number.isInteger(tam)) return txt;
+    campos.push([id, txt.slice(i + 4, i + 4 + tam)]);
+    i += 4 + tam;
+  }
+  if (i !== txt.length) return txt;
+  const lista = campos.filter(([id]) => id !== '54' && id !== '63');
+  lista.push(['54', v.toFixed(2)]);
+  lista.sort((a, b) => Number(a[0]) - Number(b[0]));
+  const corpo = lista.map(([id, val]) => id + String(val.length).padStart(2, '0') + val).join('') + '6304';
+  return corpo + crc16(corpo);
+}
