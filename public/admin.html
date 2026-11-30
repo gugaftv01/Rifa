@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Painel ADM</title>
   <meta name="theme-color" content="#1e2a5a">
-  <link rel="stylesheet" href="/css/style.css?v=33">
-  <link rel="stylesheet" href="/css/admin.css?v=33">
+  <link rel="stylesheet" href="/css/style.css?v=35">
+  <link rel="stylesheet" href="/css/admin.css?v=35">
 </head>
 <body class="adm">
   <!-- Login -->
@@ -197,9 +197,9 @@
         <h3>Quem cobra pelo WhatsApp</h3>
         <p class="dica">Aparecem como botões "Cobrar como…" nos números reservados. Esses dados ficam guardados só para o ADM.</p>
         <form id="form-cobradores" class="form-grade">
-          <label>Nome 1 <input name="nome0" maxlength="30"></label>
+          <label>Nome 1 <span class="artigo-nome"><select name="artigo0" aria-label="o ou a"><option value="o">o</option><option value="a">a</option><option value="">—</option></select><input name="nome0" maxlength="30"></span></label>
           <label>WhatsApp 1 <input name="tel0" inputmode="tel"></label>
-          <label>Nome 2 <input name="nome1" maxlength="30"></label>
+          <label>Nome 2 <span class="artigo-nome"><select name="artigo1" aria-label="o ou a"><option value="o">o</option><option value="a">a</option><option value="">—</option></select><input name="nome1" maxlength="30"></span></label>
           <label>WhatsApp 2 <input name="tel1" inputmode="tel"></label>
           <div class="larga"><button class="btn" type="submit">Salvar quem cobra</button></div>
         </form>
@@ -255,6 +255,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="/js/admin.js?v=33"></script>
+  <script type="module" src="/js/admin.js?v=35"></script>
 </body>
 </html>

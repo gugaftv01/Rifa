@@ -205,6 +205,7 @@ try {
   await adm.click('[data-secao="conta"]');
   await adm.fill('#form-cobradores [name=nome0]', 'Guga');
   await adm.fill('#form-cobradores [name=tel0]', '61911110000');
+  await adm.selectOption('#form-cobradores [name=artigo1]', 'a');
   await adm.fill('#form-cobradores [name=nome1]', 'Marcela');
   await adm.fill('#form-cobradores [name=tel1]', '61922220000');
   await adm.click('#form-cobradores button[type=submit]');
@@ -214,8 +215,10 @@ try {
   const cobrancas = await adm.$$eval('#dn-cobrar a', (as) => as.map((x) => [x.textContent, decodeURIComponent(x.href)]));
   assert.match(cobrancas[0][0], /Cobrar como Guga/);
   assert.match(cobrancas[1][0], /Cobrar como Marcela/);
-  assert.match(cobrancas[0][1], /Aqui é Guga/);
-  assert.match(cobrancas[1][1], /\(61\) 9 2222-0000/);
+  assert.match(cobrancas[0][1], /^https:\/\/wa\.me\/5561911112222\?text=Oiii Pessoa, tudo bem\?/);
+  assert.match(cobrancas[0][1], /Aqui é o Guga, da Chá Rifa de Casa Nova da Marcela e do Guga/);
+  assert.match(cobrancas[1][1], /Aqui é a Marcela/);
+  assert.match(cobrancas[1][1], /no meu privado 👇/);
   await adm.screenshot({ path: `${SHOTS}/adm-cobrar.png` });
   await adm.keyboard.press('Escape');
   ok('aba Números mostra quantos reservados, pagos e disponíveis; número reservado tem "Cobrar como Guga/Marcela"');

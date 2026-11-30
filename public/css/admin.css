@@ -215,3 +215,7 @@ section[data-painel="seguranca"] h3 { margin: 1.4rem 0 .6rem; }
 .segmentado button span { font-weight: 700; opacity: .8; }
 .dn-cobrar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: .7rem 0 0; }
 .dn-cobrar span { width: 100%; font-weight: 700; font-size: .9rem; }
+
+.artigo-nome { display: flex; gap: 6px; align-items: center; margin-top: .3rem; }
+.artigo-nome select { min-height: 46px; padding: 0 .6rem; border: 1px solid var(--borda); border-radius: 12px; font: inherit; background: #fff; }
+.form-grade .artigo-nome input { margin-top: 0; }

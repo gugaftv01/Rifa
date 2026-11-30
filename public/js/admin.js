@@ -337,11 +337,18 @@ function linkCobranca({ nome, telefone, numeros, rifaId }, cobrador) {
   const r = rifaPorId(rifaId);
   const total = brl(numeros.length * (Number(r?.preco) || 0));
   const nums = numeros.length === 1 ? `o número ${numeros[0]}` : `os números ${juntarE(numeros)}`;
-  const pix = estado.config.pix ? `A chave Pix é ${estado.config.pix}.` : '';
+  const pix = estado.config.pix ? ` e a chave Pix é ${estado.config.pix}` : '';
+  const quem = `${cobrador.artigo ? `${cobrador.artigo} ` : ''}${cobrador.nome}`;
   const texto = [
-    `Oi ${nomeCurto(nome)}! Tudo bem? 😊 Aqui é ${cobrador.nome}, da ${estado.config.titulo || 'Chá Rifa'} 🏡`,
-    `Vi que você reservou ${nums}, mas ainda não recebi o pagamento. Deu ${total}. ${pix}`.trim(),
-    `Quando fizer, me manda o comprovante aqui no meu WhatsApp ${formatarTelefone(cobrador.telefone)}, por favor. Obrigado! 🙏`,
+    `Oiii ${nomeCurto(nome)}, tudo bem? 😊`,
+    `Aqui é ${quem}, da ${estado.config.titulo || 'Chá Rifa de Casa Nova'} da Marcela e do Guga 🏡`,
+    '',
+    `Passando com carinho só pra lembrar que você reservou ${nums} e o pagamento ainda está pendentezinho por aqui 💛`,
+    `Deu ${total}${pix}.`,
+    '',
+    'Quando fizer, me manda o comprovante aqui no meu privado 👇',
+    '',
+    'Muito obrigado por fazer parte desse sonho com a gente! Cada número é um tijolinho do nosso novo lar 🧱❤️ Que a sorte esteja do seu lado! 🍀✨',
   ].join('\n');
   return linkWhatsApp(telefone, texto);
 }
@@ -354,6 +361,7 @@ function botoesCobranca(dados, classe = 'btn btn-whats btn-peq') {
 function desenharCobradores() {
   const f = $('form-cobradores');
   [0, 1].forEach((i) => {
+    f.elements[`artigo${i}`].value = estado.cobradores[i] ? (estado.cobradores[i].artigo ?? '') : 'o';
     if (document.activeElement !== f.elements[`nome${i}`]) f.elements[`nome${i}`].value = estado.cobradores[i]?.nome || '';
     if (document.activeElement !== f.elements[`tel${i}`]) f.elements[`tel${i}`].value = estado.cobradores[i]?.telefone ? formatarTelefone(estado.cobradores[i].telefone) : '';
   });
@@ -361,7 +369,7 @@ function desenharCobradores() {
 $('form-cobradores').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target;
-  const pessoas = [0, 1].map((i) => ({ nome: f.elements[`nome${i}`].value.trim(), telefone: soDigitos(f.elements[`tel${i}`].value) }))
+  const pessoas = [0, 1].map((i) => ({ artigo: f.elements[`artigo${i}`].value, nome: f.elements[`nome${i}`].value.trim(), telefone: soDigitos(f.elements[`tel${i}`].value) }))
     .filter((p) => p.nome && p.telefone.length >= 10);
   try { await setDoc(doc(db, 'privado', 'cobranca'), { pessoas }); toast('Salvo!'); }
   catch (err) { toast('Erro ao salvar: ' + err.message, 'erro'); }
