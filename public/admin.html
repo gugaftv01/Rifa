@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Painel ADM</title>
   <meta name="theme-color" content="#1e2a5a">
-  <link rel="stylesheet" href="/css/style.css?v=46">
-  <link rel="stylesheet" href="/css/admin.css?v=46">
-  <link rel="modulepreload" href="/js/admin.js?v=46">
+  <link rel="stylesheet" href="/css/style.css?v=48">
+  <link rel="stylesheet" href="/css/admin.css?v=48">
+  <link rel="modulepreload" href="/js/admin.js?v=48">
   <link rel="modulepreload" href="/js/firebase.js">
   <link rel="modulepreload" href="/js/util.js">
   <link rel="modulepreload" href="/vendor/firebase/13.4.0/firebase-app.js">
@@ -230,6 +230,12 @@
   </dialog>
 
   <!-- Criar/editar rifa -->
+  <!-- Ficha da pessoa (lista do canto da aba Números) -->
+  <dialog id="dlg-pessoa" class="dialogo dialogo-pessoa">
+    <div id="pessoa-conteudo"></div>
+    <div class="dlg-acoes"><button type="button" class="btn btn-sec" id="pessoa-fechar">Fechar</button></div>
+  </dialog>
+
   <!-- Qual aviso de cobrança mandar -->
   <dialog id="dlg-aviso" class="dialogo">
     <h2 id="av-titulo">Cobrar</h2>
@@ -269,6 +275,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="/js/admin.js?v=46"></script>
+  <script type="module" src="/js/admin.js?v=48"></script>
 </body>
 </html>

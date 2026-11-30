@@ -252,3 +252,8 @@ section[data-painel="seguranca"] h3 { margin: 1.4rem 0 .6rem; }
 .dn-avisos em { display: block; font-style: normal; font-size: .68rem; color: var(--whats); }
 .dn-aviso-resumo { width: 100%; color: var(--texto-suave); }
 .dn-enviar { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+
+/* Ficha da pessoa */
+.dialogo-pessoa { width: min(480px, calc(100vw - 32px)); }
+.dialogo-pessoa .pedido { box-shadow: none; }
+.dialogo-pessoa .pedido-acoes .btn-verde[data-pagar] { width: 100%; min-height: 48px; font-size: 1rem; }

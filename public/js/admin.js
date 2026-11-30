@@ -201,6 +201,7 @@ function pararOuvintes() {
 }
 
 function redesenhar() {
+  if ($('dlg-pessoa')?.open) desenharPessoa();
   desenharResumo();
   desenharSelects();
   desenharNumeros();
@@ -325,7 +326,7 @@ $('dlg-num').addEventListener('keydown', (e) => {
 // Lista de nomes no canto direito da aba Números (só da rifa escolhida).
 function desenharNomesLado(r) {
   const grupos = pedidos().filter((g) => g.rifaId === r.id);
-  const linha = (g, itens) => `<li><button type="button" data-abrir="${escapar(g.rifaId)}" data-n="${itens[0].numero}">
+  const linha = (g, itens) => `<li><button type="button" data-pessoa="${escapar(g.chave)}">
       <strong>${escapar(g.nome)}${itens[0].status !== 'vendido' && avisosDe(itens) ? ` <em class="mini-aviso">📣${avisosDe(itens)}</em>` : ''}</strong><span>${itens.map((x) => x.numero).join(', ')}</span></button></li>`;
   const res = grupos.filter((g) => g.pendentes.length).map((g) => linha(g, g.pendentes));
   const pag = grupos.map((g) => [g, g.itens.filter((x) => x.status === 'vendido')]).filter(([, it]) => it.length).map(([g, it]) => linha(g, it));
@@ -335,9 +336,54 @@ function desenharNomesLado(r) {
   $('nl-qtd-pag').textContent = pag.length ? `(${pag.length})` : '';
 }
 document.querySelector('.nomes-lado').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-abrir]');
-  if (b) abrirNumero(b.dataset.abrir, Number(b.dataset.n));
+  const b = e.target.closest('[data-pessoa]');
+  if (b) abrirPessoa(b.dataset.pessoa);
 });
+
+// Ficha da pessoa (a partir da lista do canto): confirmar pagamento de todos, cobrar ou agradecer.
+let pessoaAtual = null;
+function abrirPessoa(chave) {
+  pessoaAtual = chave;
+  desenharPessoa();
+  if (!$('dlg-pessoa').open) $('dlg-pessoa').showModal();
+}
+function desenharPessoa() {
+  const g = pedidos().find((x) => x.chave === pessoaAtual);
+  if (!g) { if ($('dlg-pessoa').open) $('dlg-pessoa').close(); return; }
+  $('pessoa-conteudo').innerHTML = cartaoPedido(g);
+}
+$('pessoa-conteudo').addEventListener('click', (e) => {
+  if (e.target.closest('[data-abrir]')) $('dlg-pessoa').close();
+  cliquePedido(e);
+});
+$('pessoa-fechar').addEventListener('click', () => $('dlg-pessoa').close());
+
+/* ---------- Agradecer quem pagou (com o link do site mostrando os números da pessoa) ---------- */
+function linkSiteDaPessoa(rifaId, numeros) {
+  return `${location.origin}/?meus=${numeros.join(',')}#${rifaId}`;
+}
+function linkAgradecer({ nome, telefone, numeros, rifaId }, cobrador) {
+  const quem = `${cobrador.artigo ? `${cobrador.artigo} ` : ''}${cobrador.nome}`;
+  const varios = numeros.length > 1;
+  const texto = [
+    `Oiii ${nomeCurto(nome)}, tudo bem? 😊`,
+    `Aqui é ${quem}, da ${estado.config.titulo || 'Chá Rifa de Casa Nova'} da Marcela e do Guga 🏡`,
+    '',
+    'Recebemos o seu pagamento! 🎉 Muito, muito obrigado de coração! 💛',
+    `${varios ? 'Seus números confirmados' : 'Seu número confirmado'}: ${juntarE(numeros)} ✅`,
+    '',
+    `Quando quiser conferir, é só abrir o link 👇`,
+    linkSiteDaPessoa(rifaId, numeros),
+    '',
+    'Cada número é um tijolinho do nosso novo lar 🧱❤️ Que Deus continue sempre te abençoando! 🙏✨',
+  ].join('\n');
+  return linkWhatsApp(telefone, texto);
+}
+function botoesAgradecer(dados, classe = 'btn btn-verde btn-peq') {
+  if (!dados.telefone) return '';
+  return estado.cobradores.filter((c) => c.nome && c.telefone).map((c) =>
+    `<a class="${classe}" href="${linkAgradecer(dados, c)}" target="_blank" rel="noopener" data-agradecer="1">💚 Agradecer como ${escapar(c.nome)}</a>`).join('');
+}
 
 /* ---------- Cobrança pelo WhatsApp (Guga / Marcela) ---------- */
 const nomeCurto = (n) => (n || '').trim().split(/\s+/)[0].toLowerCase().replace(/^./, (c) => c.toUpperCase());
@@ -631,6 +677,12 @@ function abrirNumero(rifaId, n) {
     dnCobranca.dados = { nome: res.nome, telefone: res.telefone, rifaId, numeros: itens.map((x) => x.numero), ids: itens.map((x) => x.id), avisos: avisosDe(itens) };
     dnCobranca.nivel = Math.min(3, (dnCobranca.dados.avisos || 0) + 1);
     desenharCobrancaNumero();
+  } else if (res && res.status === 'vendido' && res.telefone && estado.cobradores.some((c) => c.nome && c.telefone)) {
+    const pagos = estado.reservas.filter((x) => x.rifaId === rifaId && x.status === 'vendido' && x.telefone === res.telefone)
+      .sort((a, b) => a.numero - b.numero);
+    $('dn-cobrar').innerHTML = `<span>Agradecer pelo WhatsApp (vai com o link do site):</span>
+      <div class="dn-enviar">${botoesAgradecer({ nome: res.nome, telefone: res.telefone, rifaId, numeros: pagos.map((x) => x.numero) })}</div>`;
+    $('dn-cobrar').hidden = false;
   } else $('dn-cobrar').innerHTML = '';
   $('dlg-num').showModal();
   // Número ocupado: foco na janela para os atalhos 1, 2 e 3 funcionarem; livre: foco no nome.
@@ -739,7 +791,6 @@ function cartaoPedido(g) {
     const r = rifaPorId(g.rifaId);
     const pos = estado.rifas.indexOf(r) + 1;
     const preco = Number(r?.preco) || 0;
-    const nums = g.itens.map((x) => x.numero).join(', ');
     const etiqueta = { pago: 'Pago', pendente: 'Aguardando pagamento', parcial: 'Pago em parte' }[g.situacao];
     const quando = g.data ? new Date(g.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
     const valorPendente = g.pendentes.length * preco;
@@ -747,7 +798,6 @@ function cartaoPedido(g) {
       nome: g.nome, telefone: g.telefone, rifaId: g.rifaId,
       numeros: g.pendentes.map((x) => x.numero), ids: g.pendentes.map((x) => x.id), avisos: avisosDe(g.pendentes),
     }) : '';
-    const agradecer = linkWhatsApp(g.telefone, `Olá ${g.nome}! Recebemos seu pagamento 🎉\nSeus números na *Cartela ${pos}*: *${nums}*.\nMuito obrigado e boa sorte! 🍀🏡`);
     return `<article class="pedido ${g.situacao}">
       <div class="pedido-topo">
         <div>
@@ -759,9 +809,9 @@ function cartaoPedido(g) {
       <div class="chips">${g.itens.map((x) => `<button type="button" class="chip ${x.status === 'vendido' ? 'pago' : ''}" data-abrir="${escapar(x.rifaId)}" data-n="${x.numero}" title="Detalhes do número ${x.numero}">${x.numero}</button>`).join('')}</div>
       <div class="pedido-total">${g.itens.length} ${g.itens.length === 1 ? 'número' : 'números'} · ${brl(g.itens.length * preco)}${g.situacao === 'parcial' ? ` <small>(falta ${brl(valorPendente)})</small>` : ''}</div>
       <div class="pedido-acoes">
-        ${g.situacao !== 'pago' ? `<button type="button" class="btn btn-verde btn-peq" data-pagar="${escapar(g.chave)}">✅ Confirmar pagamento (${brl(valorPendente)})</button>` : ''}
+        ${g.situacao !== 'pago' ? `<button type="button" class="btn btn-verde btn-peq" data-pagar="${escapar(g.chave)}">✅ ${g.pendentes.length > 1 ? `Confirmar pagamento de todos (${g.pendentes.length} números · ${brl(valorPendente)})` : `Confirmar pagamento (${brl(valorPendente)})`}</button>` : ''}
         ${cobrar}
-        ${g.telefone && g.situacao === 'pago' && agradecer ? `<a class="btn btn-whats btn-peq" href="${agradecer}" target="_blank" rel="noopener">Enviar confirmação</a>` : ''}
+        ${g.situacao !== 'pendente' ? botoesAgradecer({ nome: g.nome, telefone: g.telefone, rifaId: g.rifaId, numeros: g.itens.filter((x) => x.status === 'vendido').map((x) => x.numero) }) : ''}
         <button type="button" class="btn btn-sec btn-peq" data-liberar="${escapar(g.chave)}">Liberar tudo</button>
       </div>
     </article>`;
