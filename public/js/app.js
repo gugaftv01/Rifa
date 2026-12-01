@@ -232,6 +232,8 @@ function desenharGrade(r) {
     const situacao = ocupado ? 'vendido' : sel ? 'escolhido' : 'disponível';
     partes.push(`<button type="button" class="${classe}" data-n="${n}" ${ocupado ? 'disabled' : ''} aria-pressed="${sel}" aria-label="Número ${n}, ${situacao}"><span>${n}</span></button>`);
   }
+  // Passou da metade (mais de 50 ocupados): destaca os poucos disponíveis em dourado.
+  $('grade').classList.toggle('destaque-livres', estado.ocupados.size > 50);
   $('grade').innerHTML = partes.join('');
 }
 

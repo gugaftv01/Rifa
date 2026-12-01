@@ -69,6 +69,8 @@
         + (o ? ' disabled' : '') + ' aria-pressed="false" aria-label="Número ' + n + ', ' + (o ? 'vendido' : 'disponível')
         + '"><span>' + n + '</span></button>');
     }
+    // Passou da metade (mais de 50 ocupados): destaca os disponíveis em dourado.
+    if (grade.classList) grade.classList.toggle('destaque-livres', ocupados.length > 50);
     grade.innerHTML = partes.join('');
     // Toques antes do app.js chegar: marca o coração e guarda a escolha para o app.js continuar.
     window.__rapidoSel = [];

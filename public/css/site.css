@@ -142,6 +142,24 @@ body.site.com-carrinho { padding-bottom: 116px; }
 }
 .num:focus-visible { outline: 3px solid #fff; outline-offset: 0; border-radius: 12px; }
 
+/* Passou da metade (mais de 50 ocupados): os disponíveis ficam dourados e brilhando,
+   pra ficar fácil achar os poucos que sobraram. Os vendidos e o escolhido não mudam. */
+.grade.destaque-livres .num.livre {
+  --cor: #e8b63a; color: #3a2600;
+  filter: drop-shadow(0 0 3px rgba(255, 224, 138, .9)) drop-shadow(0 0 7px rgba(232, 182, 58, .7)) drop-shadow(0 2px 4px rgba(0, 0, 0, .35));
+  animation: livre-brilha 1.6s ease-in-out infinite;
+}
+.grade.destaque-livres .num.livre::before {
+  background: linear-gradient(160deg, #ffe08a 0%, #e8b63a 55%, #c8902a 100%);
+}
+@keyframes livre-brilha {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 224, 138, .9)) drop-shadow(0 0 7px rgba(232, 182, 58, .7)) drop-shadow(0 2px 4px rgba(0, 0, 0, .35)); }
+  50% { filter: drop-shadow(0 0 5px rgba(255, 224, 138, 1)) drop-shadow(0 0 12px rgba(232, 182, 58, .9)) drop-shadow(0 2px 4px rgba(0, 0, 0, .35)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grade.destaque-livres .num.livre::before { animation: none; }
+}
+
 /* Legenda */
 .legenda-site {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; width: fit-content;
