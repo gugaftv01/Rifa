@@ -92,24 +92,40 @@ onAuthStateChanged(auth, async (user) => {
   redesenhar();
 });
 
+// Limite de tentativas de login: no máximo 5 a cada 15 min (por dispositivo). Complementa a proteção do Firebase, que já bloqueia por IP no servidor.
+const RL_KEY = 'rl_login_rifa', RL_MAX = 5, RL_WIN = 15 * 60 * 1000;
+function rlArr(){ try { return JSON.parse(localStorage.getItem(RL_KEY)) || []; } catch (_) { return []; } }
+function rlPurge(){ const n = Date.now(), a = rlArr().filter(t => n - t < RL_WIN); try { localStorage.setItem(RL_KEY, JSON.stringify(a)); } catch (_) {} return a; }
+function rlBloqueado(){ const a = rlPurge(); if (a.length < RL_MAX) return 0; const r = RL_WIN - (Date.now() - Math.min(...a)); return r > 0 ? r : 0; }
+function rlFalha(){ const a = rlPurge(); a.push(Date.now()); try { localStorage.setItem(RL_KEY, JSON.stringify(a)); } catch (_) {} }
+function rlLimpar(){ try { localStorage.setItem(RL_KEY, '[]'); } catch (_) {} }
+function rlMin(ms){ return Math.max(1, Math.ceil(ms / 60000)); }
+
 $('form-login').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('login-erro').textContent = '';
   $('login-info').textContent = '';
   const btn = $('btn-entrar');
   const email = $('login-email').value.trim();
+  const bloq = rlBloqueado();
+  if (bloq > 0) { $('login-erro').textContent = 'Muitas tentativas de login. Tente de novo em ' + rlMin(bloq) + ' min.'; return; }
   btn.disabled = true;
   try {
     entrouAgora = true;
     await signInWithEmailAndPassword(auth, email, $('login-senha').value);
     $('login-senha').value = '';
+    rlLimpar();
   } catch (err) {
     entrouAgora = false;
     // Registra a tentativa errada (só o ADM consegue ler esse registro).
     addDoc(collection(db, 'tentativas'), { email: email.slice(0, 100), aparelho: aparelho(), quando: serverTimestamp() }).catch(() => {});
-    $('login-erro').textContent = err.code === 'auth/too-many-requests'
-      ? 'Muitas tentativas. Aguarde alguns minutos.'
-      : 'E-mail ou senha incorretos.';
+    rlFalha();
+    const bloq2 = rlBloqueado();
+    $('login-erro').textContent = bloq2 > 0
+      ? 'Muitas tentativas de login. Tente de novo em ' + rlMin(bloq2) + ' min.'
+      : (err.code === 'auth/too-many-requests'
+        ? 'Muitas tentativas. Aguarde alguns minutos.'
+        : 'E-mail ou senha incorretos.');
   } finally { btn.disabled = false; }
 });
 
