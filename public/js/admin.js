@@ -100,6 +100,23 @@ function rlBloqueado(){ const a = rlPurge(); if (a.length < RL_MAX) return 0; co
 function rlFalha(){ const a = rlPurge(); a.push(Date.now()); try { localStorage.setItem(RL_KEY, JSON.stringify(a)); } catch (_) {} }
 function rlLimpar(){ try { localStorage.setItem(RL_KEY, '[]'); } catch (_) {} }
 function rlMin(ms){ return Math.max(1, Math.ceil(ms / 60000)); }
+// Durante o bloqueio, trava o campo de senha e o botão, com contagem regressiva, e libera sozinho quando o tempo acaba.
+let rlTimer = null;
+function rlAplicar() {
+  const senha = $('login-senha'), btn = $('btn-entrar'), erro = $('login-erro');
+  if (rlTimer) clearInterval(rlTimer);
+  const tick = () => {
+    const left = rlBloqueado();
+    if (left <= 0) { clearInterval(rlTimer); rlTimer = null; if (senha) senha.disabled = false; if (btn) btn.disabled = false; erro.textContent = ''; return; }
+    if (senha) senha.disabled = true;
+    if (btn) btn.disabled = true;
+    const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+    erro.textContent = 'Muitas tentativas. Aguarde ' + m + ' min ' + (s < 10 ? '0' : '') + s + ' s para tentar de novo.';
+  };
+  tick();
+  rlTimer = setInterval(tick, 1000);
+}
+if (rlBloqueado() > 0) rlAplicar();
 
 $('form-login').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -107,8 +124,7 @@ $('form-login').addEventListener('submit', async (e) => {
   $('login-info').textContent = '';
   const btn = $('btn-entrar');
   const email = $('login-email').value.trim();
-  const bloq = rlBloqueado();
-  if (bloq > 0) { $('login-erro').textContent = 'Muitas tentativas de login. Tente de novo em ' + rlMin(bloq) + ' min.'; return; }
+  if (rlBloqueado() > 0) { rlAplicar(); return; }
   btn.disabled = true;
   try {
     entrouAgora = true;
@@ -120,13 +136,9 @@ $('form-login').addEventListener('submit', async (e) => {
     // Registra a tentativa errada (só o ADM consegue ler esse registro).
     addDoc(collection(db, 'tentativas'), { email: email.slice(0, 100), aparelho: aparelho(), quando: serverTimestamp() }).catch(() => {});
     rlFalha();
-    const bloq2 = rlBloqueado();
-    $('login-erro').textContent = bloq2 > 0
-      ? 'Muitas tentativas de login. Tente de novo em ' + rlMin(bloq2) + ' min.'
-      : (err.code === 'auth/too-many-requests'
-        ? 'Muitas tentativas. Aguarde alguns minutos.'
-        : 'E-mail ou senha incorretos.');
-  } finally { btn.disabled = false; }
+    if (rlBloqueado() > 0) { rlAplicar(); }
+    else { $('login-erro').textContent = err.code === 'auth/too-many-requests' ? 'Muitas tentativas. Aguarde alguns minutos.' : 'E-mail ou senha incorretos.'; }
+  } finally { if (rlBloqueado() <= 0) btn.disabled = false; }
 });
 
 // Esqueci a senha: a mensagem é sempre a mesma, para não revelar se o e-mail tem conta.
