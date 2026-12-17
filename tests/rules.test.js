@@ -37,9 +37,13 @@ beforeEach(async () => {
   });
 });
 
+// O painel só aceita login com Google: o token traz sign_in_provider "google.com".
+const comGoogle = { firebase: { sign_in_provider: 'google.com', identities: {} } };
+const comSenha = { firebase: { sign_in_provider: 'password', identities: {} } };
 const visitante = () => env.unauthenticatedContext().firestore();
-const admin = () => env.authenticatedContext('adm1').firestore();
-const intruso = () => env.authenticatedContext('qualquer').firestore();
+const admin = () => env.authenticatedContext('adm1', comGoogle).firestore();
+const adminComSenha = () => env.authenticatedContext('adm1', comSenha).firestore();
+const intruso = () => env.authenticatedContext('qualquer', comGoogle).firestore();
 
 // Mesmo fluxo que o site usa para reservar um número.
 function reservar(db, rifaId, numero, extra = {}) {
@@ -142,20 +146,27 @@ test('ADM gerencia rifas, números, reservas e página inicial', async () => {
   await assertSucceeds(reservar(visitante(), 'rifa-1', 7));
 });
 
-test('registro de senhas erradas: qualquer um acrescenta, só o ADM lê e apaga', async () => {
+test('registro antigo de senhas erradas: ninguém grava mais; só o ADM lê e apaga', async () => {
   const dados = { email: 'x@y.com', aparelho: 'Android · Chrome', quando: serverTimestamp() };
-  await assertSucceeds(setDoc(doc(visitante(), 'tentativas/t1'), dados));
-  await assertFails(setDoc(doc(visitante(), 'tentativas/t1'), dados)); // não sobrescreve
-  await assertFails(setDoc(doc(visitante(), 'tentativas/t2'), { ...dados, extra: 1 }));
-  await assertFails(setDoc(doc(visitante(), 'tentativas/t3'), { ...dados, email: 'x'.repeat(101) }));
-  // "aparelho" só no formato gerado pelo painel: nada de recado livre na aba Segurança.
-  await assertSucceeds(setDoc(doc(visitante(), 'tentativas/t4'), { ...dados, aparelho: 'Outro · Navegador' }));
-  await assertFails(setDoc(doc(visitante(), 'tentativas/t5'), { ...dados, aparelho: 'URGENTE: ligue para 61 90000-0000' }));
-  await assertFails(setDoc(doc(visitante(), 'tentativas/t6'), { ...dados, aparelho: 'Android · Chrome extra' }));
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'tentativas/antiga'), dados));
+  await assertFails(setDoc(doc(visitante(), 'tentativas/t1'), dados));
+  await assertFails(setDoc(doc(intruso(), 'tentativas/t1'), dados));
+  await assertFails(setDoc(doc(admin(), 'tentativas/t1'), dados));
   await assertFails(getDocs(collection(visitante(), 'tentativas')));
-  await assertFails(deleteDoc(doc(intruso(), 'tentativas/t1')));
+  await assertFails(deleteDoc(doc(intruso(), 'tentativas/antiga')));
   await assertSucceeds(getDocs(collection(admin(), 'tentativas')));
-  await assertSucceeds(deleteDoc(doc(admin(), 'tentativas/t1')));
+  await assertSucceeds(deleteDoc(doc(admin(), 'tentativas/antiga')));
+});
+
+test('ADM que entrou com e-mail e senha (e não com Google) não tem acesso', async () => {
+  const db = adminComSenha();
+  await assertSucceeds(getDoc(doc(db, 'admins/adm1'))); // só confere o próprio cadastro
+  await assertFails(getDocs(collection(db, 'reservas')));
+  await assertFails(getDoc(doc(db, 'privado/cobranca')));
+  await assertFails(setDoc(doc(db, 'config/site'), { titulo: 'Invadido' }));
+  await assertFails(setDoc(doc(db, 'rifas/rifa-1'), { nome: 'x', totalNumeros: 1, preco: 1, ativa: true }));
+  await assertFails(getDocs(collection(db, 'acessos')));
+  await assertFails(reservar(db, 'em-breve', 802)); // atalho de ADM também exige Google
 });
 
 test('registro de entradas: só o ADM grava (com o próprio uid) e lê', async () => {

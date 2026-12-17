@@ -10,18 +10,29 @@ const { chromium, devices } = require('playwright');
 
 const BASE = 'http://127.0.0.1:5000';
 const PROJ = 'rifa-gugaftv';
-const ADM = { email: 'adm@teste.com', senha: 'SenhaForte123' };
-const COMUM = { email: 'comum@teste.com', senha: 'SenhaForte123' };
+// Contas Google de teste do emulador ("sub" = o próprio e-mail, como no seed.mjs).
+const ADM = { email: 'adm@teste.com' };
+const COMUM = { email: 'comum@teste.com' };
+const tokenGoogle = ({ email }) => JSON.stringify({ sub: email, email, email_verified: true });
 const SHOTS = process.env.SHOTS || new URL('./screenshots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });
 
-async function criarUsuario({ email, senha }) {
-  const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=teste', {
+async function criarUsuario(conta) {
+  const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=teste', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email, password: senha, returnSecureToken: true }),
+    body: JSON.stringify({
+      requestUri: 'http://127.0.0.1', returnSecureToken: true,
+      postBody: `id_token=${encodeURIComponent(tokenGoogle(conta))}&providerId=google.com`,
+    }),
   });
   return (await r.json()).localId;
 }
+// Faz na página o mesmo login com Google que o botão faz (sem a janelinha do Google).
+const entrarComGoogle = (page, conta) => page.evaluate(async (token) => {
+  const { getApp } = await import('/vendor/firebase/13.4.0/firebase-app.js');
+  const { getAuth, signInWithCredential, GoogleAuthProvider } = await import('/vendor/firebase/13.4.0/firebase-auth.js');
+  await signInWithCredential(getAuth(getApp()), GoogleAuthProvider.credential(token));
+}, tokenGoogle(conta));
 
 // --- Preparação: usuário ADM, usuário comum (sem permissão) e dados iniciais ---
 const uidAdm = await criarUsuario(ADM);
@@ -30,7 +41,7 @@ await fetch(`http://127.0.0.1:8080/v1/projects/${PROJ}/databases/(default)/docum
   method: 'PATCH', headers: { Authorization: 'Bearer owner', 'content-type': 'application/json' },
   body: JSON.stringify({ fields: { email: { stringValue: ADM.email } } }),
 });
-execFileSync('node', ['seed.mjs', ADM.email, ADM.senha, '--emulador'], { stdio: 'inherit' });
+execFileSync('node', ['seed.mjs', ADM.email, '--emulador'], { stdio: 'inherit' });
 
 const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' } : undefined;
 const browser = await chromium.launch({ proxy });
@@ -170,37 +181,34 @@ try {
   const v = await (await novoContexto()).newPage();
   await v.goto(`${BASE}/admin?emulador`);
   await v.waitForSelector('#tela-login:not([hidden])');
-  assert.equal(await v.isVisible('#tela-painel'), false);
-  ok('visitante em /admin vê apenas a tela de login');
-  await v.fill('#login-email', COMUM.email);
-  await v.fill('#login-senha', COMUM.senha);
-  await v.click('#btn-entrar');
-  await v.waitForFunction(() => /permissão/.test(document.querySelector('#login-erro').textContent));
-  ok('conta sem permissão de ADM é recusada');
-  await v.fill('#login-email', ADM.email);
-  await v.fill('#login-senha', 'senhaErrada');
-  await v.click('#btn-entrar');
-  await v.waitForFunction(() => /incorretos/.test(document.querySelector('#login-erro').textContent));
-  ok('senha errada é recusada');
-  await v.click('#btn-esqueci');
-  await v.waitForFunction(() => /Se esse e-mail tiver acesso/.test(document.querySelector('#login-info').textContent));
-  ok('"esqueci a senha" responde sem revelar se o e-mail existe');
+  assert.equal(await v.$('#tela-painel'), null); // o painel nem está na página
+  assert.equal(await v.$('input[type=password]'), null);
+  assert.equal(await v.isVisible('#btn-google'), true);
+  ok('visitante em /admin vê apenas o botão "Entrar com Google" (sem senha, sem painel)');
+  await entrarComGoogle(v, COMUM);
+  await v.waitForFunction(() => /não tem acesso/.test(document.querySelector('#login-erro').textContent));
+  await v.waitForSelector('#tela-login:not([hidden])');
+  assert.equal(await v.$('#tela-painel'), null);
+  assert.equal(await v.evaluate(async () => {
+    const { getApp } = await import('/vendor/firebase/13.4.0/firebase-app.js');
+    const { getAuth } = await import('/vendor/firebase/13.4.0/firebase-auth.js');
+    return getAuth(getApp()).currentUser;
+  }), null);
+  ok('conta Google sem permissão de ADM vê "Esta conta não tem acesso" e é desconectada');
 
   // 7) ADM entra, vê as vendas e confirma pagamento
   const adm = await (await novoContexto({ viewport: { width: 1280, height: 900 } })).newPage();
   await adm.goto(`${BASE}/admin?emulador`);
-  await adm.fill('#login-email', ADM.email);
-  await adm.fill('#login-senha', ADM.senha);
-  await adm.click('#btn-entrar');
+  await adm.waitForSelector('#tela-login:not([hidden])');
+  await entrarComGoogle(adm, ADM);
   await adm.waitForSelector('#tela-painel:not([hidden])');
   await adm.waitForFunction(() => document.querySelectorAll('#resumo-cartelas .cartela-quadro').length === 8);
   await adm.waitForFunction(() => document.querySelector('#resumo-titulo').textContent.startsWith('Rifa 1'));
   await adm.waitForFunction(() => /Faltam vender/.test(document.querySelector('#resumo-geral').textContent));
   ok('login do ADM funciona e mostra as 8 rifas');
   await adm.click('[data-secao="seguranca"]');
-  await adm.waitForFunction(() => document.querySelector('#seg-tentativas').textContent.includes('adm@teste.com'));
   await adm.waitForFunction(() => /\d{2}\/\d{2}\/\d{2,4}/.test(document.querySelector('#seg-acessos').textContent));
-  ok('aba Segurança mostra a senha errada digitada e a entrada do ADM');
+  ok('aba Segurança mostra a entrada do ADM');
   await adm.click('[data-secao="resumo"]');
   await adm.screenshot({ path: `${SHOTS}/adm-resumo.png` });
 
