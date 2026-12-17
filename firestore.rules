@@ -58,11 +58,14 @@ service cloud.firestore {
     }
 
     // Senhas erradas: a tela de login só acrescenta registros; só o ADM lê e apaga.
+    // "aparelho" só aceita o formato que o painel gera (ex.: "Android · Chrome"), para ninguém
+    // escrever um recado qualquer que apareça na aba Segurança do ADM.
     match /tentativas/{id} {
       allow read, delete: if isAdmin();
       allow create: if request.resource.data.keys().hasOnly(['email', 'aparelho', 'quando'])
         && request.resource.data.email is string && request.resource.data.email.size() <= 100
-        && request.resource.data.aparelho is string && request.resource.data.aparelho.size() <= 100
+        && request.resource.data.aparelho is string
+        && request.resource.data.aparelho.matches('^(iPhone|iPad|Android|Windows|Mac|Linux|Outro) · (Edge|Samsung Internet|Firefox|Chrome|Safari|Navegador)$')
         && request.resource.data.quando == request.time;
     }
 

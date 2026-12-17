@@ -8,6 +8,7 @@ import {
 import {
   collection, doc, getDoc, getDocs, onSnapshot, setDoc, updateDoc, deleteDoc, addDoc,
   writeBatch, serverTimestamp, query, where, deleteField, orderBy, limit,
+  terminate, clearIndexedDbPersistence,
 } from '/vendor/firebase/13.4.0/firebase-firestore.js';
 import {
   CONFIG_PADRAO, brl, faixa, soDigitos, formatarTelefone, campoTelefone, linkWhatsApp, escapar, toast, prepararImagem,
@@ -152,7 +153,14 @@ $('btn-esqueci').addEventListener('click', async () => {
   $('login-info').textContent = 'Se esse e-mail tiver acesso, você vai receber um link para criar uma nova senha. Veja também o spam.';
 });
 
-$('btn-sair').addEventListener('click', () => signOut(auth));
+// Sair: além de desconectar, apaga a cópia dos dados (nomes e WhatsApp dos compradores)
+// que o painel guarda neste aparelho. Se outra aba do painel estiver aberta, a cópia fica
+// até a próxima saída (o Firestore não deixa apagar com outra aba usando).
+$('btn-sair').addEventListener('click', async () => {
+  try { await signOut(auth); } catch { /* ok */ }
+  try { await terminate(db); await clearIndexedDbPersistence(db); } catch { /* outra aba aberta */ }
+  location.reload();
+});
 
 // Senha forte: pelo menos 8 caracteres, com letra minúscula e número.
 function senhaFraca(s) {
@@ -347,6 +355,7 @@ $('dn-tel').addEventListener('input', () => {
 // Atalhos de teclado na janela do número (fora dos campos de texto): 1, 2 e 3.
 $('dlg-num').addEventListener('keydown', (e) => {
   if (e.target.matches('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!['1', '2', '3'].includes(e.key)) return;
   const b = $('dn-acoes').querySelector(`[data-tecla="${e.key}"]`);
   if (b && !b.disabled) { e.preventDefault(); b.click(); }
 });
@@ -419,7 +428,7 @@ const agradecimentoDe = (itens) => itens.filter((x) => x.status === 'vendido' &&
   .sort((a, b) => (b.agradecidoEm?.toMillis?.() ?? 0) - (a.agradecidoEm?.toMillis?.() ?? 0))[0];
 function botoesAgradecer(dados, classe = 'btn btn-verde btn-peq') {
   if (!dados.telefone) return '';
-  const ids = (dados.ids || []).join(',');
+  const ids = escapar((dados.ids || []).join(','));
   return estado.cobradores.filter((c) => c.nome && c.telefone).map((c) =>
     `<a class="${classe}" href="${linkAgradecer(dados, c)}" target="_blank" rel="noopener" data-agradecer="1" data-ag-ids="${ids}" data-ag-por="${escapar(c.nome)}">💚 Agradecer como ${escapar(c.nome)}</a>`).join('');
 }
@@ -912,7 +921,10 @@ $('btn-csv').addEventListener('click', () => {
     linhas.push([`Cartela ${estado.rifas.indexOf(r) + 1}`, x.numero, x.nome, formatarTelefone(x.telefone),
       x.status === 'vendido' ? 'Pago' : 'Aguardando pagamento', brl(r?.preco), quando(x.criadoEm), quando(x.pagoEm)]);
   }));
-  const csv = linhas.map((l) => l.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  // Nome digitado pelo visitante começando com = + - @ vira fórmula no Excel (ex.: =HYPERLINK).
+  // Um apóstrofo na frente faz a planilha tratar como texto.
+  const celula = (c) => { const s = String(c ?? ''); return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; };
+  const csv = linhas.map((l) => l.map((c) => `"${celula(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
   a.download = `reservas-e-pagamentos-${new Date().toISOString().slice(0, 10)}.csv`;

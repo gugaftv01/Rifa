@@ -148,6 +148,10 @@ test('registro de senhas erradas: qualquer um acrescenta, só o ADM lê e apaga'
   await assertFails(setDoc(doc(visitante(), 'tentativas/t1'), dados)); // não sobrescreve
   await assertFails(setDoc(doc(visitante(), 'tentativas/t2'), { ...dados, extra: 1 }));
   await assertFails(setDoc(doc(visitante(), 'tentativas/t3'), { ...dados, email: 'x'.repeat(101) }));
+  // "aparelho" só no formato gerado pelo painel: nada de recado livre na aba Segurança.
+  await assertSucceeds(setDoc(doc(visitante(), 'tentativas/t4'), { ...dados, aparelho: 'Outro · Navegador' }));
+  await assertFails(setDoc(doc(visitante(), 'tentativas/t5'), { ...dados, aparelho: 'URGENTE: ligue para 61 90000-0000' }));
+  await assertFails(setDoc(doc(visitante(), 'tentativas/t6'), { ...dados, aparelho: 'Android · Chrome extra' }));
   await assertFails(getDocs(collection(visitante(), 'tentativas')));
   await assertFails(deleteDoc(doc(intruso(), 'tentativas/t1')));
   await assertSucceeds(getDocs(collection(admin(), 'tentativas')));
