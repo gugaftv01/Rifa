@@ -6,39 +6,29 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Painel ADM</title>
   <meta name="theme-color" content="#1e2a5a">
-  <link rel="stylesheet" href="/css/style.css?v=56">
-  <link rel="stylesheet" href="/css/admin.css?v=56">
-  <link rel="modulepreload" href="/js/admin.js?v=56">
+  <link rel="stylesheet" href="/css/style.css?v=57">
+  <link rel="stylesheet" href="/css/admin.css?v=57">
+  <link rel="modulepreload" href="/js/admin.js?v=57">
   <link rel="modulepreload" href="/js/firebase.js">
-  <link rel="modulepreload" href="/js/util.js">
   <link rel="modulepreload" href="/vendor/firebase/13.4.0/firebase-app.js">
   <link rel="modulepreload" href="/vendor/firebase/13.4.0/firebase-auth.js">
   <link rel="modulepreload" href="/vendor/firebase/13.4.0/firebase-firestore.js">
 </head>
 <body class="adm">
-  <!-- Login -->
+  <!-- Entrada: só com conta Google. O painel (abaixo, num <template>) só é montado
+       depois que o banco confirma que a conta é de um administrador. -->
   <section id="tela-login" class="login" hidden>
-    <form id="form-login" class="login-card" novalidate>
+    <div class="login-card">
       <h1>Painel ADM</h1>
       <p>Acesso restrito aos administradores.</p>
-      <label>E-mail
-        <input id="login-email" type="email" autocomplete="username" required>
-      </label>
-      <label>Senha
-        <span class="campo-senha">
-          <input id="login-senha" type="password" autocomplete="current-password" required>
-          <button type="button" class="ver-senha" data-ver="login-senha" aria-label="Mostrar senha" aria-pressed="false">👁</button>
-        </span>
-      </label>
       <p class="erro" id="login-erro" role="alert"></p>
-      <button class="btn btn-grande" id="btn-entrar" type="submit">Entrar</button>
-      <button class="link-btn" id="btn-esqueci" type="button">Esqueci a senha / primeiro acesso</button>
-      <p class="info" id="login-info" role="status"></p>
-    </form>
+      <button class="btn btn-grande" id="btn-google" type="button">Entrar com Google</button>
+    </div>
   </section>
 
   <p class="carregando" id="tela-carregando">Carregando…</p>
 
+  <template id="tpl-painel">
   <!-- Painel -->
   <div id="tela-painel" hidden>
     <header class="adm-topo">
@@ -174,17 +164,11 @@
 
       </section>
 
-      <!-- Conta -->
+      <!-- Segurança -->
       <section data-painel="seguranca" hidden>
         <h2>Segurança</h2>
-        <p class="alerta" id="seg-alerta" hidden></p>
         <h3>Últimas entradas no painel</h3>
         <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Quando</th><th>Aparelho</th></tr></thead><tbody id="seg-acessos"></tbody></table></div>
-        <div class="titulo-acao">
-          <h3>Senhas erradas digitadas</h3>
-          <button type="button" class="btn btn-sec btn-peq" id="btn-limpar-tentativas">Limpar registro</button>
-        </div>
-        <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Quando</th><th>E-mail digitado</th><th>Aparelho</th></tr></thead><tbody id="seg-tentativas"></tbody></table></div>
         <div class="titulo-acao">
           <h3>Backup</h3>
           <button type="button" class="btn btn-peq" id="btn-backup">Baixar backup completo</button>
@@ -196,12 +180,7 @@
       <section data-painel="conta" hidden>
         <h2>Conta</h2>
         <p>Conectado como <strong id="conta-email"></strong></p>
-        <form id="form-senha" class="form-grade estreita">
-          <label class="larga">Senha atual <span class="campo-senha"><input type="password" id="senha-atual" autocomplete="current-password" required><button type="button" class="ver-senha" data-ver="senha-atual" aria-label="Mostrar senha" aria-pressed="false">👁</button></span></label>
-          <label class="larga">Nova senha (mínimo 8 caracteres, com letra minúscula e número) <span class="campo-senha"><input type="password" id="senha-nova" autocomplete="new-password" minlength="8" required><button type="button" class="ver-senha" data-ver="senha-nova" aria-label="Mostrar senha" aria-pressed="false">👁</button></span></label>
-          <p class="erro larga" id="senha-erro" role="alert"></p>
-          <div class="larga"><button class="btn" type="submit">Alterar senha</button></div>
-        </form>
+        <p class="dica">A entrada é feita só com a conta Google. Para trocar a senha, use a própria conta Google.</p>
 
         <h3>Quem cobra pelo WhatsApp</h3>
         <p class="dica">Aparecem como "Cobrar como…" nos números reservados e, no site, como "Enviar para…" depois que a pessoa reserva.</p>
@@ -278,6 +257,8 @@
     </form>
   </dialog>
 
-  <script type="module" src="/js/admin.js?v=56"></script>
+  </template>
+
+  <script type="module" src="/js/admin.js?v=57"></script>
 </body>
 </html>

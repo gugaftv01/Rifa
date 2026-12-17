@@ -14,12 +14,14 @@ rules_version = '2';
 //   * Visitante só consegue CRIAR um número que ainda não existe. Se o número já foi
 //     reservado/vendido, a escrita vira "update" e é negada -> impossível reservar duas vezes.
 //   * O número público e a reserva privada precisam ser gravados juntos (mesmo batch).
-//   * Toda operação administrativa exige um usuário logado presente em /admins.
+//   * Toda operação administrativa exige login com conta Google de um usuário presente em /admins.
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ADM = entrou com conta Google (o painel não aceita mais e-mail e senha) e está em /admins.
     function isAdmin() {
       return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
@@ -57,13 +59,11 @@ service cloud.firestore {
         && request.resource.data.quando == request.time;
     }
 
-    // Senhas erradas: a tela de login só acrescenta registros; só o ADM lê e apaga.
+    // Registro antigo de senhas erradas (do tempo do login com e-mail e senha). Ninguém grava
+    // mais; o ADM ainda pode ler e apagar o que sobrou.
     match /tentativas/{id} {
       allow read, delete: if isAdmin();
-      allow create: if request.resource.data.keys().hasOnly(['email', 'aparelho', 'quando'])
-        && request.resource.data.email is string && request.resource.data.email.size() <= 100
-        && request.resource.data.aparelho is string && request.resource.data.aparelho.size() <= 100
-        && request.resource.data.quando == request.time;
+      allow create, update: if false;
     }
 
     // Dados só do ADM (ex.: telefones de quem cobra).

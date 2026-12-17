@@ -7,12 +7,13 @@
 }
 .login-card h1 { color: var(--primaria); }
 .login-card p { margin: 0 0 .6rem; color: var(--texto-suave); }
-.login-card label, .form-grade label { display: block; font-weight: 600; font-size: .95rem; }
-.login-card input, .form-grade input:not([type=checkbox]):not([type=file]), .form-grade textarea, .linha-ferramentas select, .linha-ferramentas input {
+.form-grade label { display: block; font-weight: 600; font-size: .95rem; }
+.form-grade input:not([type=checkbox]):not([type=file]), .form-grade textarea, .linha-ferramentas select, .linha-ferramentas input {
   display: block; width: 100%; margin-top: .3rem; min-height: 46px; padding: .6rem .8rem;
   border: 1px solid var(--borda); border-radius: 12px; font: inherit; background: #fff;
 }
 .login-card .btn { margin-top: .6rem; }
+.login-card .erro { color: var(--vermelho); }
 
 .adm-topo { background: var(--primaria); color: #fff; position: sticky; top: 0; z-index: 10; }
 .adm-topo-inner { display: flex; align-items: center; justify-content: space-between; min-height: 58px; gap: 8px; }
@@ -111,9 +112,6 @@
 .num:active { transform: scale(.94); }
 .rifa-adm .premio { white-space: pre-line; color: var(--texto); }
 
-.link-btn { margin-top: .4rem; padding: .4rem; border: 0; background: none; color: var(--primaria); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
-.login-card .info { margin: .4rem 0 0; color: var(--verde); font-weight: 600; min-height: 0; }
-.alerta { padding: .8rem 1rem; border-radius: 12px; background: var(--vermelho-fundo); color: #a51c1c; font-weight: 700; }
 section[data-painel="seguranca"] h3 { margin: 1.4rem 0 .6rem; }
 
 /* ---------- Venda rápida ---------- */
@@ -257,17 +255,6 @@ section[data-painel="seguranca"] h3 { margin: 1.4rem 0 .6rem; }
 .dialogo-pessoa { width: min(480px, calc(100vw - 32px)); }
 .dialogo-pessoa .pedido { box-shadow: none; }
 .dialogo-pessoa .pedido-acoes .btn-verde[data-pagar] { width: 100%; min-height: 48px; font-size: 1rem; }
-
-/* Mostrar/ocultar senha */
-.campo-senha { position: relative; display: block; }
-.campo-senha input { width: 100%; padding-right: 2.6rem; }
-.ver-senha {
-  position: absolute; right: .3rem; top: 50%; transform: translateY(-50%);
-  border: 0; background: transparent; cursor: pointer; font-size: 1.1rem;
-  padding: .3rem .4rem; line-height: 1; opacity: .55; border-radius: 6px;
-}
-.ver-senha:hover { opacity: 1; }
-.ver-senha[aria-pressed="true"] { opacity: 1; }
 
 /* Agradecimento já enviado */
 .mini-ok { font-style: normal; margin-left: .25rem; }

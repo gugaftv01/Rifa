@@ -13,7 +13,7 @@ Hospedado no Firebase (projeto `rifa-gugaftv`). Veja também o [SEGURANCA.md](SE
 |---|---|
 | Páginas | HTML/CSS/JS puros em `public/` (sem etapa de build) |
 | Banco de dados | Cloud Firestore (`southamerica-east1`), atualização em tempo real |
-| Login do ADM | Firebase Authentication (e-mail e senha) |
+| Login do ADM | Firebase Authentication, **só com conta Google** (sem e-mail e senha) |
 | Segurança | Regras do Firestore em `firestore.rules`, verificadas no servidor do Google |
 
 ### Dados no Firestore
@@ -42,12 +42,16 @@ de cada vez por documento, então, quando duas pessoas clicam juntas, só uma co
 - **Reservas:** lista com nome e WhatsApp, filtros e exportação CSV.
 - **Rifas:** criar, editar (prêmios, valor, quantidade de números, data, imagem), ocultar ou excluir.
 - **Página inicial:** título, nomes, aviso do sorteio, foto de fundo, Pix e WhatsApp.
-- **Conta:** trocar a senha.
+- **Conta:** mostra com qual conta Google você entrou e quem cobra pelo WhatsApp.
 
 ### Criar um administrador
 
-1. Firebase Console → Authentication → Usuários → **Adicionar usuário** (e-mail e senha).
-2. Copie o **UID** do usuário criado.
+1. A pessoa abre o painel e toca em **Entrar com Google** com a conta Google dela.
+   Ela vai ver "Esta conta não tem acesso" (normal: ainda não é ADM).
+   Se o projeto estiver com a criação de contas desligada, ligue antes em
+   Firebase Console → Authentication → Configurações → **Ações do usuário** → "Ativar criação (inscrição)"
+   e desligue de novo depois deste passo.
+2. Firebase Console → Authentication → Usuários: copie o **UID** da conta (a que tem o ícone do Google).
 3. Firestore → coleção `admins` → **Adicionar documento** com o ID igual ao UID
    (campo `email` com o e-mail, só para referência).
 
@@ -73,6 +77,10 @@ npm run smoke   # verificação SOMENTE LEITURA do banco de produção
 ```bash
 cd tests && npx firebase deploy --only firestore,hosting,auth --project rifa-gugaftv
 ```
+
+O `auth` do `firebase.json` deixa o login por e-mail e senha **desligado**. Antes de publicar,
+confira que o login com **Google** está ativado (Firebase Console → Authentication → Método de login)
+e que a sua conta Google está em `admins`; senão ninguém consegue entrar no painel.
 
 ## Limitações conhecidas (plano gratuito Spark)
 

@@ -27,7 +27,9 @@
 
   var pRifas = buscar('rifas?pageSize=50');
   // Busca já os números da cartela mais provável (a do link ou a 1ª), junto com a lista de rifas.
-  var palpite = location.hash.replace('#', '') || 'rifa-1';
+  // Só aceita um código de cartela simples (o "#..." do link vai direto no endereço da busca).
+  var palpite = location.hash.replace('#', '');
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(palpite)) palpite = 'rifa-1';
   var numerosDe = function (id) { return buscar('rifas/' + id + '/numeros?pageSize=1000&mask.fieldPaths=status'); };
   var pPalpite = numerosDe(palpite).catch(function () { return null; });
   // Desenha assim que a página terminar de ser lida (sem esperar a biblioteca grande).

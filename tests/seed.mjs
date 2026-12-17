@@ -1,12 +1,17 @@
 // Cria os dados iniciais (página inicial e 8 rifas) sem sobrescrever o que já existe.
-// Uso: node seed.mjs <email-adm> <senha-adm> [--emulador]
-// O usuário precisa já estar cadastrado em /admins (as regras exigem isso).
+// Uso: node seed.mjs <email-adm> --emulador
+// Só funciona no emulador: o ADM entra com Google, e o emulador aceita uma conta Google de
+// teste (no site publicado, crie as rifas pelo painel). O usuário precisa já estar em /admins.
 import { initializeApp } from 'firebase/app';
-import { getAuth, signInWithEmailAndPassword, connectAuthEmulator } from 'firebase/auth';
+import { getAuth, signInWithCredential, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 
-const [email, senha] = process.argv.slice(2);
+const [email] = process.argv.slice(2);
 const emulador = process.argv.includes('--emulador');
+if (!emulador || !email) {
+  console.error('Uso: node seed.mjs <email-adm> --emulador (só no emulador)');
+  process.exit(1);
+}
 const app = initializeApp({
   apiKey: 'AIzaSyC93zKwVzfJCo7Rq7KRtaJGpAUoy91lOOI',
   authDomain: 'rifa-gugaftv.firebaseapp.com',
@@ -20,7 +25,8 @@ if (emulador) {
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
 }
 
-await signInWithEmailAndPassword(auth, email, senha);
+// Conta Google de teste do emulador (o mesmo "sub" que o e2e.mjs usa ao criar o ADM).
+await signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true })));
 
 if (!(await getDoc(doc(db, 'config/site'))).exists()) {
   await setDoc(doc(db, 'config/site'), {
